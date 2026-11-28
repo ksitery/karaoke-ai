@@ -3,19 +3,33 @@ import tempfile
 import yt_dlp
 
 
-def _build_cookiefile_if_present() -> tuple[str | None, str | None]:
+def _parse_cookie_pool() -> list[str]:
     """
-    YTDLP_COOKIES ortam değişkeninde Netscape formatında YouTube çerezleri varsa
-    geçici bir dosyaya yazar ve (dosya_yolu, gecici_klasor_yolu) döndürür.
+    YTDLP_COOKIES_LIST (||| ile ayrilmis birden fazla Netscape cookie blogu) veya
+    YTDLP_COOKIES (tek Netscape cookie blogu) ortam degiskenlerinden
+    denenecek cookie metinleri listesini olusturur.
     """
-    raw_cookies = (os.getenv("YTDLP_COOKIES") or "").strip()
-    if not raw_cookies:
-        return None, None
+    pool: list[str] = []
 
+    raw_list = (os.getenv("YTDLP_COOKIES_LIST") or "").strip()
+    if raw_list:
+        for block in raw_list.split("|||"):
+            cleaned = block.strip()
+            if cleaned:
+                pool.append(cleaned)
+
+    raw_single = (os.getenv("YTDLP_COOKIES") or "").strip()
+    if raw_single and raw_single not in pool:
+        pool.append(raw_single)
+
+    return pool
+
+
+def _write_cookie_temp(cookie_text: str) -> tuple[str, str]:
     tmp_dir = tempfile.mkdtemp(prefix="yt_cookies_")
     cookie_path = os.path.join(tmp_dir, "cookies.txt")
     with open(cookie_path, "w", encoding="utf-8") as f:
-        f.write(raw_cookies)
+        f.write(cookie_text)
     return cookie_path, tmp_dir
 
 
@@ -45,47 +59,78 @@ def _base_ydl_opts(cookie_path: str | None = None) -> dict:
     return opts
 
 
+def _is_bot_or_auth_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    markers = [
+        "sign in to confirm you're not a bot",
+        "confirm you're not a bot",
+        "bot",
+        "login required",
+        "cookies",
+        "429",
+        "too many requests",
+    ]
+    return any(m in msg for m in markers)
+
+
 def search_youtube(query: str, max_results: int = 5) -> list[dict]:
     """
-    YouTube üzerinde şarkı arar; orijinal stüdyo kayıtlarını öne çıkarır.
+    YouTube uzerinde sarki arar; cookie havuzu varsa sirayla dener.
     """
-    cookie_path, tmp_dir = _build_cookiefile_if_present()
-    try:
-        ydl_opts = {
-            **_base_ydl_opts(cookie_path),
-            "extract_flat": True,
-        }
-        search_query = f"ytsearch{max_results}:{query} official audio"
-        results = []
+    cookie_pool = _parse_cookie_pool()
+    candidates: list[str | None] = list(cookie_pool) if cookie_pool else [None]
+    last_error: Exception | None = None
 
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(search_query, download=False)
-            for entry in info.get("entries", []):
-                if not entry:
-                    continue
-                video_id = entry.get("id")
-                if not video_id:
-                    continue
-                results.append({
-                    "id": video_id,
-                    "title": entry.get("title", "Bilinmeyen Şarkı"),
-                    "channel": entry.get("channel") or entry.get("uploader", "YouTube"),
-                    "url": f"https://www.youtube.com/watch?v={video_id}",
-                    "thumbnail": f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg",
-                })
+    for cookie_text in candidates:
+        cookie_path: str | None = None
+        tmp_dir: str | None = None
+        try:
+            if cookie_text:
+                cookie_path, tmp_dir = _write_cookie_temp(cookie_text)
 
-        return results
-    finally:
-        _cleanup_cookiefile(tmp_dir)
+            ydl_opts = {
+                **_base_ydl_opts(cookie_path),
+                "extract_flat": True,
+            }
+            search_query = f"ytsearch{max_results}:{query} official audio"
+            results = []
+
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(search_query, download=False)
+                for entry in info.get("entries", []):
+                    if not entry:
+                        continue
+                    video_id = entry.get("id")
+                    if not video_id:
+                        continue
+                    results.append({
+                        "id": video_id,
+                        "title": entry.get("title", "Bilinmeyen Şarkı"),
+                        "channel": entry.get("channel") or entry.get("uploader", "YouTube"),
+                        "url": f"https://www.youtube.com/watch?v={video_id}",
+                        "thumbnail": f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg",
+                    })
+
+            return results
+        except Exception as exc:
+            last_error = exc
+            continue
+        finally:
+            _cleanup_cookiefile(tmp_dir)
+
+    if last_error:
+        raise last_error
+    return []
 
 
 def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
     """
-    En yüksek bit hızında ses kanalını kayıpsız WAV olarak indirir (Demucs kalitesini maksimuma çıkarır).
-    Bulut IP'lerinde bot doğrulaması çıkarsa farklı player_client seçenekleriyle yedek deneme yapar.
+    En yuksek bit hizinda ses kanalini kayipsiz WAV olarak indirir.
+    Birden fazla cookie kaynagi ve player_client yedegini sirayla dener.
     """
     os.makedirs(output_dir, exist_ok=True)
-    cookie_path, tmp_dir = _build_cookiefile_if_present()
+    cookie_pool = _parse_cookie_pool()
+    cookie_candidates: list[str | None] = list(cookie_pool) if cookie_pool else [None]
 
     client_attempts: list[list[str] | None] = [
         None,
@@ -96,36 +141,44 @@ def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
 
     last_error: Exception | None = None
 
-    try:
-        for clients in client_attempts:
-            ydl_opts = {
-                **_base_ydl_opts(cookie_path),
-                "format": "bestaudio/best",
-                "outtmpl": os.path.join(output_dir, "%(id)s.%(ext)s"),
-                "postprocessors": [
-                    {
-                        "key": "FFmpegExtractAudio",
-                        "preferredcodec": "wav",
-                    }
-                ],
-            }
-            if clients:
-                ydl_opts["extractor_args"] = {"youtube": {"player_client": clients}}
+    for cookie_text in cookie_candidates:
+        cookie_path: str | None = None
+        tmp_dir: str | None = None
+        try:
+            if cookie_text:
+                cookie_path, tmp_dir = _write_cookie_temp(cookie_text)
 
-            try:
-                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                    info = ydl.extract_info(url, download=True)
-                    video_id = info.get("id")
-                    title = info.get("title", video_id)
-                    wav_path = os.path.join(output_dir, f"{video_id}.wav")
-                    if os.path.exists(wav_path):
-                        return wav_path, title
-            except Exception as exc:
-                last_error = exc
-                continue
+            for clients in client_attempts:
+                ydl_opts = {
+                    **_base_ydl_opts(cookie_path),
+                    "format": "bestaudio/best",
+                    "outtmpl": os.path.join(output_dir, "%(id)s.%(ext)s"),
+                    "postprocessors": [
+                        {
+                            "key": "FFmpegExtractAudio",
+                            "preferredcodec": "wav",
+                        }
+                    ],
+                }
+                if clients:
+                    ydl_opts["extractor_args"] = {"youtube": {"player_client": clients}}
 
-        if last_error:
-            raise last_error
-        raise RuntimeError("Ses dosyası indirilemedi.")
-    finally:
-        _cleanup_cookiefile(tmp_dir)
+                try:
+                    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                        info = ydl.extract_info(url, download=True)
+                        video_id = info.get("id")
+                        title = info.get("title", video_id)
+                        wav_path = os.path.join(output_dir, f"{video_id}.wav")
+                        if os.path.exists(wav_path):
+                            return wav_path, title
+                except Exception as exc:
+                    last_error = exc
+                    if not _is_bot_or_auth_error(exc) and clients is not None:
+                        continue
+                    continue
+        finally:
+            _cleanup_cookiefile(tmp_dir)
+
+    if last_error:
+        raise last_error
+    raise RuntimeError("Ses dosyası indirilemedi.")

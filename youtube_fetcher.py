@@ -126,11 +126,17 @@ def search_youtube(query: str, max_results: int = 5) -> list[dict]:
 def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
     """
     En yuksek bit hizinda ses kanalini kayipsiz WAV olarak indirir.
-    Birden fazla cookie kaynagi ve player_client yedegini sirayla dener.
+    Birden fazla cookie kaynagi, format secenegi ve player_client yedegini sirayla dener.
     """
     os.makedirs(output_dir, exist_ok=True)
     cookie_pool = _parse_cookie_pool()
     cookie_candidates: list[str | None] = list(cookie_pool) if cookie_pool else [None]
+
+    format_candidates: list[str] = [
+        "bestaudio/best",
+        "bestaudio*/best",
+        "best",
+    ]
 
     client_attempts: list[list[str] | None] = [
         None,
@@ -149,33 +155,34 @@ def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
                 cookie_path, tmp_dir = _write_cookie_temp(cookie_text)
 
             for clients in client_attempts:
-                ydl_opts = {
-                    **_base_ydl_opts(cookie_path),
-                    "format": "bestaudio/best",
-                    "outtmpl": os.path.join(output_dir, "%(id)s.%(ext)s"),
-                    "postprocessors": [
-                        {
-                            "key": "FFmpegExtractAudio",
-                            "preferredcodec": "wav",
-                        }
-                    ],
-                }
-                if clients:
-                    ydl_opts["extractor_args"] = {"youtube": {"player_client": clients}}
+                for fmt in format_candidates:
+                    ydl_opts = {
+                        **_base_ydl_opts(cookie_path),
+                        "format": fmt,
+                        "outtmpl": os.path.join(output_dir, "%(id)s.%(ext)s"),
+                        "postprocessors": [
+                            {
+                                "key": "FFmpegExtractAudio",
+                                "preferredcodec": "wav",
+                            }
+                        ],
+                    }
+                    if clients:
+                        ydl_opts["extractor_args"] = {"youtube": {"player_client": clients}}
 
-                try:
-                    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                        info = ydl.extract_info(url, download=True)
-                        video_id = info.get("id")
-                        title = info.get("title", video_id)
-                        wav_path = os.path.join(output_dir, f"{video_id}.wav")
-                        if os.path.exists(wav_path):
-                            return wav_path, title
-                except Exception as exc:
-                    last_error = exc
-                    if not _is_bot_or_auth_error(exc) and clients is not None:
+                    try:
+                        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                            info = ydl.extract_info(url, download=True)
+                            video_id = info.get("id")
+                            title = info.get("title", video_id)
+                            wav_path = os.path.join(output_dir, f"{video_id}.wav")
+                            if os.path.exists(wav_path):
+                                return wav_path, title
+                    except Exception as exc:
+                        last_error = exc
+                        if _is_bot_or_auth_error(exc):
+                            break
                         continue
-                    continue
         finally:
             _cleanup_cookiefile(tmp_dir)
 

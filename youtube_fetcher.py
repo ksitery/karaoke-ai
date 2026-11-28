@@ -53,6 +53,7 @@ def _base_ydl_opts(cookie_path: str | None = None) -> dict:
         "quiet": True,
         "no_warnings": True,
         "nocheckcertificate": True,
+        "ignore_no_formats_error": False,
     }
     if cookie_path and os.path.exists(cookie_path):
         opts["cookiefile"] = cookie_path
@@ -125,24 +126,24 @@ def search_youtube(query: str, max_results: int = 5) -> list[dict]:
 
 def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
     """
-    En yuksek bit hizinda ses kanalini kayipsiz WAV olarak indirir.
-    Birden fazla cookie kaynagi, format secenegi ve player_client yedegini sirayla dener.
+    Ses kanalini indirip FFmpeg ile WAV formatina cevirir.
+    Birden fazla cookie kaynagi, esnek format secenegi ve player_client yedegini sirayla dener.
     """
     os.makedirs(output_dir, exist_ok=True)
     cookie_pool = _parse_cookie_pool()
     cookie_candidates: list[str | None] = list(cookie_pool) if cookie_pool else [None]
 
     format_candidates: list[str] = [
-        "bestaudio/best",
-        "bestaudio*/best",
-        "best",
+        "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best",
+        "bv*+ba/b",
+        "best*/worst",
     ]
 
     client_attempts: list[list[str] | None] = [
-        None,
+        ["web_safari", "web"],
+        ["tv_embedded", "web"],
         ["android", "web"],
-        ["tv_embedded", "web_safari"],
-        ["ios", "mweb"],
+        None,
     ]
 
     last_error: Exception | None = None

@@ -36,6 +36,18 @@ QUEUE_LOCK = threading.Lock()
 MODEL_FOLDER = "mdx"
 FEEDBACK_FILE = "feedback_list.json"
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "Satrysmash13,")
+DEFAULT_GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+
+
+def resolve_gemini_api_key(user_key: str | None) -> str:
+    """
+    Kullanıcı kendi Gemini API anahtarını girerse onu kullanır;
+    boş bırakırsa sunucudaki GEMINI_API_KEY ortam değişkenine düşer.
+    """
+    cleaned_user_key = (user_key or "").strip()
+    if cleaned_user_key:
+        return cleaned_user_key
+    return os.getenv("GEMINI_API_KEY", DEFAULT_GEMINI_API_KEY).strip()
 
 
 def verify_admin(x_admin_password: str | None):
@@ -102,11 +114,13 @@ def get_best_lyrics(vocals_path: str, title: str, gemini_key: str, whisper_size:
         return official_lyrics
 
     raw_lyrics = extract_word_timestamps(vocals_path, model_size=whisper_size)
-    return refine_lyrics_with_gemini(raw_lyrics, title, gemini_key)
+    effective_key = resolve_gemini_api_key(gemini_key)
+    return refine_lyrics_with_gemini(raw_lyrics, title, effective_key)
 
 
 def execute_youtube_job(job_id: str, url: str, gemini_key: str, whisper_size: str):
     try:
+        effective_key = resolve_gemini_api_key(gemini_key)
         video_id = extract_video_id(url)
         if video_id:
             cached = get_cached_result(video_id)
@@ -130,7 +144,7 @@ def execute_youtube_job(job_id: str, url: str, gemini_key: str, whisper_size: st
         vocals_path, inst_path = separate_audio(mp3_path, progress_callback=update_step)
 
         JOBS[job_id]["step"] = "3/3 📝 Orijinal sözler ve zamanlamalar eşleştiriliyor..."
-        final_lyrics = get_best_lyrics(vocals_path, title, gemini_key, whisper_size)
+        final_lyrics = get_best_lyrics(vocals_path, title, effective_key, whisper_size)
 
         save_cache_meta(track_id, title, final_lyrics)
 
@@ -148,6 +162,7 @@ def execute_youtube_job(job_id: str, url: str, gemini_key: str, whisper_size: st
 
 def execute_upload_job(job_id: str, save_path: str, safe_name: str, gemini_key: str, whisper_size: str):
     try:
+        effective_key = resolve_gemini_api_key(gemini_key)
         track_id = os.path.splitext(safe_name)[0]
         cached = get_cached_result(track_id)
         if cached:
@@ -161,7 +176,7 @@ def execute_upload_job(job_id: str, save_path: str, safe_name: str, gemini_key: 
         vocals_path, inst_path = separate_audio(save_path, progress_callback=update_step)
 
         JOBS[job_id]["step"] = "2/2 📝 Orijinal sözler ve zamanlamalar eşleştiriliyor..."
-        final_lyrics = get_best_lyrics(vocals_path, safe_name, gemini_key, whisper_size)
+        final_lyrics = get_best_lyrics(vocals_path, safe_name, effective_key, whisper_size)
 
         save_cache_meta(track_id, safe_name, final_lyrics)
 
@@ -276,6 +291,7 @@ async def api_process_youtube(
     gemini_key: str = Form(""),
     whisper_size: str = Form("base"),
 ):
+    effective_key = resolve_gemini_api_key(gemini_key)
     video_id = extract_video_id(url)
     if video_id:
         cached = get_cached_result(video_id)
@@ -289,7 +305,7 @@ async def api_process_youtube(
         "job_id": job_id,
         "type": "youtube",
         "url": url,
-        "gemini_key": gemini_key.strip(),
+        "gemini_key": effective_key,
         "whisper_size": whisper_size,
     })
     return {"job_id": job_id}
@@ -301,6 +317,7 @@ async def api_process_upload(
     gemini_key: str = Form(""),
     whisper_size: str = Form("base"),
 ):
+    effective_key = resolve_gemini_api_key(gemini_key)
     safe_name = os.path.basename(file.filename)
     save_path = os.path.join("uploads", safe_name)
     with open(save_path, "wb") as buffer:
@@ -312,7 +329,7 @@ async def api_process_upload(
         "type": "upload",
         "save_path": save_path,
         "safe_name": safe_name,
-        "gemini_key": gemini_key.strip(),
+        "gemini_key": effective_key,
         "whisper_size": whisper_size,
     })
     return {"job_id": job_id}

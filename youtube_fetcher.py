@@ -140,9 +140,10 @@ def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
     ]
 
     client_attempts: list[list[str] | None] = [
-        ["web_safari", "web"],
-        ["tv_embedded", "web"],
-        ["android", "web"],
+        ["web"],
+        ["mweb"],
+        ["tv_embedded"],
+        ["web_safari"],
         None,
     ]
 
@@ -181,8 +182,6 @@ def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
                                 return wav_path, title
                     except Exception as exc:
                         last_error = exc
-                        if _is_bot_or_auth_error(exc):
-                            break
                         continue
         finally:
             _cleanup_cookiefile(tmp_dir)

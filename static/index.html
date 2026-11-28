@@ -52,18 +52,22 @@
             border: 1px solid rgba(56, 189, 248, 0.25);
         }
         .lyrics-container {
+            position: relative;
             scroll-behavior: smooth;
-            mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
-            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
         }
         .lyric-line {
-            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-            color: rgba(148, 163, 184, 0.45);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            color: rgba(148, 163, 184, 0.55);
+            opacity: 0.72;
             transform: scale(0.96);
         }
         .lyric-line.active {
             color: #ffffff;
-            transform: scale(1.05);
+            opacity: 1;
+            transform: scale(1.06);
+            text-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
         }
         .lyric-word {
             display: inline-block;
@@ -72,7 +76,7 @@
         }
         .lyric-word.sung {
             color: #facc15;
-            text-shadow: 0 0 20px rgba(250, 204, 21, 0.8);
+            text-shadow: 0 0 20px rgba(250, 204, 21, 0.85);
             transform: translateY(-1px);
         }
         ::-webkit-scrollbar { width: 6px; }
@@ -85,12 +89,14 @@
             inset: 0 !important;
             z-index: 50 !important;
             border-radius: 0 !important;
+            width: 100vw !important;
             height: 100vh !important;
             margin: 0 !important;
-            padding: 2rem !important;
+            padding: 1.5rem 2rem !important;
             display: flex !important;
             flex-direction: column !important;
             justify-content: space-between !important;
+            overflow: hidden !important;
             background: radial-gradient(circle at center, #1e1b4b 0%, #050811 100%) !important;
         }
         .fullscreen-stage .stage-header,
@@ -101,16 +107,35 @@
             display: none !important;
         }
         .fullscreen-stage .lyrics-container {
-            height: 70vh !important;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
+            flex: 1 1 auto !important;
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            overflow-y: auto !important;
+            display: block !important;
+            justify-content: flex-start !important;
+            padding-top: 34vh !important;
+            padding-bottom: 34vh !important;
         }
         .fullscreen-stage .lyric-line {
-            font-size: clamp(1.75rem, 4vw, 3.25rem) !important;
+            font-size: clamp(1.75rem, 3.8vw, 3.1rem) !important;
+            line-height: 1.45 !important;
+            margin: 1rem 0 !important;
+            color: rgba(203, 213, 225, 0.5) !important;
+            opacity: 0.65 !important;
+        }
+        .fullscreen-stage .lyric-line.active {
+            color: #ffffff !important;
+            opacity: 1 !important;
+            transform: scale(1.06) !important;
+        }
+        .fullscreen-stage .stage-controls {
+            margin-top: 0.75rem !important;
+            padding: 0.85rem 1.25rem !important;
+            flex-shrink: 0 !important;
         }
         .fullscreen-stage .stage-exit-btn {
-            display: inline-flex !important;
+            display: flex !important;
         }
     </style>
 </head>
@@ -1128,8 +1153,21 @@
             document.getElementById('rateText').innerText = rate.toFixed(2) + 'x';
         }
 
+        function centerLineInLyricsBox(lineEl) {
+            if (!lineEl || !lyricsBox) return;
+            const targetTop = lineEl.offsetTop - (lyricsBox.clientHeight / 2) + (lineEl.clientHeight / 2);
+            lyricsBox.scrollTo({
+                top: Math.max(0, targetTop),
+                behavior: 'smooth'
+            });
+        }
+
         function toggleFullscreen() {
             document.getElementById('karaokeStage').classList.toggle('fullscreen-stage');
+            const activeEl = lyricsBox.querySelector('.lyric-line.active');
+            if (activeEl) {
+                requestAnimationFrame(() => centerLineInLyricsBox(activeEl));
+            }
         }
 
         async function toggleMicRecording() {
@@ -1186,7 +1224,7 @@
                 if (active) {
                     if (!lineEl.classList.contains('active')) {
                         lineEl.classList.add('active');
-                        lineEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        centerLineInLyricsBox(lineEl);
                     }
                 } else {
                     lineEl.classList.remove('active');

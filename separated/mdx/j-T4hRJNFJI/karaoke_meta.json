@@ -1,0 +1,794 @@
+{
+  "title": "Güliz Ayla - Olmazsan Olmaz",
+  "lyrics": [
+    {
+      "start": 27.65,
+      "end": 31.63,
+      "text": "Benim bura afet yeri",
+      "words": [
+        {
+          "word": "Benim",
+          "start": 27.65,
+          "end": 28.64
+        },
+        {
+          "word": "bura",
+          "start": 28.64,
+          "end": 29.64
+        },
+        {
+          "word": "afet",
+          "start": 29.64,
+          "end": 30.64
+        },
+        {
+          "word": "yeri",
+          "start": 30.63,
+          "end": 31.62
+        }
+      ]
+    },
+    {
+      "start": 31.63,
+      "end": 36.52,
+      "text": "Yangın da var deprem de, hangisini anlatayım ki?",
+      "words": [
+        {
+          "word": "Yangın",
+          "start": 31.63,
+          "end": 32.24
+        },
+        {
+          "word": "da",
+          "start": 32.24,
+          "end": 32.85
+        },
+        {
+          "word": "var",
+          "start": 32.85,
+          "end": 33.46
+        },
+        {
+          "word": "deprem",
+          "start": 33.46,
+          "end": 34.07
+        },
+        {
+          "word": "de,",
+          "start": 34.08,
+          "end": 34.69
+        },
+        {
+          "word": "hangisini",
+          "start": 34.69,
+          "end": 35.3
+        },
+        {
+          "word": "anlatayım",
+          "start": 35.3,
+          "end": 35.91
+        },
+        {
+          "word": "ki?",
+          "start": 35.91,
+          "end": 36.52
+        }
+      ]
+    },
+    {
+      "start": 36.52,
+      "end": 40.14,
+      "text": "Kimmiş beni söndürecek?",
+      "words": [
+        {
+          "word": "Kimmiş",
+          "start": 36.52,
+          "end": 37.73
+        },
+        {
+          "word": "beni",
+          "start": 37.73,
+          "end": 38.94
+        },
+        {
+          "word": "söndürecek?",
+          "start": 38.93,
+          "end": 40.14
+        }
+      ]
+    },
+    {
+      "start": 40.14,
+      "end": 45.9,
+      "text": "Ateşim dinsin diye okyanusa sığınamam ki",
+      "words": [
+        {
+          "word": "Ateşim",
+          "start": 40.14,
+          "end": 41.1
+        },
+        {
+          "word": "dinsin",
+          "start": 41.1,
+          "end": 42.06
+        },
+        {
+          "word": "diye",
+          "start": 42.06,
+          "end": 43.02
+        },
+        {
+          "word": "okyanusa",
+          "start": 43.02,
+          "end": 43.98
+        },
+        {
+          "word": "sığınamam",
+          "start": 43.98,
+          "end": 44.94
+        },
+        {
+          "word": "ki",
+          "start": 44.94,
+          "end": 45.9
+        }
+      ]
+    },
+    {
+      "start": 45.9,
+      "end": 49.3,
+      "text": "Sarılırım, sarılırım",
+      "words": [
+        {
+          "word": "Sarılırım,",
+          "start": 45.9,
+          "end": 47.6
+        },
+        {
+          "word": "sarılırım",
+          "start": 47.6,
+          "end": 49.3
+        }
+      ]
+    },
+    {
+      "start": 49.3,
+      "end": 54.61,
+      "text": "Bırakmam, çağırırım",
+      "words": [
+        {
+          "word": "Bırakmam,",
+          "start": 49.3,
+          "end": 51.95
+        },
+        {
+          "word": "çağırırım",
+          "start": 51.95,
+          "end": 54.61
+        }
+      ]
+    },
+    {
+      "start": 54.61,
+      "end": 58.92,
+      "text": "Çağırırım, daha da sensiz yatmam",
+      "words": [
+        {
+          "word": "Çağırırım,",
+          "start": 54.61,
+          "end": 55.47
+        },
+        {
+          "word": "daha",
+          "start": 55.47,
+          "end": 56.33
+        },
+        {
+          "word": "da",
+          "start": 56.33,
+          "end": 57.19
+        },
+        {
+          "word": "sensiz",
+          "start": 57.2,
+          "end": 58.06
+        },
+        {
+          "word": "yatmam",
+          "start": 58.06,
+          "end": 58.92
+        }
+      ]
+    },
+    {
+      "start": 58.92,
+      "end": 63.03,
+      "text": "Olmazsan olmaz, büyümez çiçeklerim",
+      "words": [
+        {
+          "word": "Olmazsan",
+          "start": 58.92,
+          "end": 59.95
+        },
+        {
+          "word": "olmaz,",
+          "start": 59.95,
+          "end": 60.98
+        },
+        {
+          "word": "büyümez",
+          "start": 60.98,
+          "end": 62.01
+        },
+        {
+          "word": "çiçeklerim",
+          "start": 62.0,
+          "end": 63.03
+        }
+      ]
+    },
+    {
+      "start": 63.03,
+      "end": 67.49,
+      "text": "Toprağım havalanmaz, kurur gider bahçelerim",
+      "words": [
+        {
+          "word": "Toprağım",
+          "start": 63.03,
+          "end": 63.92
+        },
+        {
+          "word": "havalanmaz,",
+          "start": 63.92,
+          "end": 64.81
+        },
+        {
+          "word": "kurur",
+          "start": 64.81,
+          "end": 65.7
+        },
+        {
+          "word": "gider",
+          "start": 65.71,
+          "end": 66.6
+        },
+        {
+          "word": "bahçelerim",
+          "start": 66.6,
+          "end": 67.49
+        }
+      ]
+    },
+    {
+      "start": 67.49,
+      "end": 71.49,
+      "text": "Olmazsan olmaz, büyümez çiçeklerim",
+      "words": [
+        {
+          "word": "Olmazsan",
+          "start": 67.49,
+          "end": 68.49
+        },
+        {
+          "word": "olmaz,",
+          "start": 68.49,
+          "end": 69.49
+        },
+        {
+          "word": "büyümez",
+          "start": 69.49,
+          "end": 70.49
+        },
+        {
+          "word": "çiçeklerim",
+          "start": 70.49,
+          "end": 71.49
+        }
+      ]
+    },
+    {
+      "start": 71.49,
+      "end": 92.97,
+      "text": "Toprağım havalanmaz, kurur gider bahçelerim",
+      "words": [
+        {
+          "word": "Toprağım",
+          "start": 71.49,
+          "end": 75.79
+        },
+        {
+          "word": "havalanmaz,",
+          "start": 75.79,
+          "end": 80.09
+        },
+        {
+          "word": "kurur",
+          "start": 80.08,
+          "end": 84.38
+        },
+        {
+          "word": "gider",
+          "start": 84.38,
+          "end": 88.68
+        },
+        {
+          "word": "bahçelerim",
+          "start": 88.67,
+          "end": 92.97
+        }
+      ]
+    },
+    {
+      "start": 92.97,
+      "end": 97.35,
+      "text": "Ah başıma gelen benim",
+      "words": [
+        {
+          "word": "Ah",
+          "start": 92.97,
+          "end": 94.06
+        },
+        {
+          "word": "başıma",
+          "start": 94.06,
+          "end": 95.16
+        },
+        {
+          "word": "gelen",
+          "start": 95.16,
+          "end": 96.25
+        },
+        {
+          "word": "benim",
+          "start": 96.25,
+          "end": 97.34
+        }
+      ]
+    },
+    {
+      "start": 97.35,
+      "end": 101.6,
+      "text": "Aşk oyun, ben oyuncak, söyle emrine amadeyim",
+      "words": [
+        {
+          "word": "Aşk",
+          "start": 97.35,
+          "end": 97.96
+        },
+        {
+          "word": "oyun,",
+          "start": 97.96,
+          "end": 98.57
+        },
+        {
+          "word": "ben",
+          "start": 98.56,
+          "end": 99.17
+        },
+        {
+          "word": "oyuncak,",
+          "start": 99.17,
+          "end": 99.78
+        },
+        {
+          "word": "söyle",
+          "start": 99.78,
+          "end": 100.39
+        },
+        {
+          "word": "emrine",
+          "start": 100.39,
+          "end": 101.0
+        },
+        {
+          "word": "amadeyim",
+          "start": 100.99,
+          "end": 101.6
+        }
+      ]
+    },
+    {
+      "start": 101.6,
+      "end": 105.43,
+      "text": "Kimmiş beni susturacak?",
+      "words": [
+        {
+          "word": "Kimmiş",
+          "start": 101.6,
+          "end": 102.88
+        },
+        {
+          "word": "beni",
+          "start": 102.88,
+          "end": 104.16
+        },
+        {
+          "word": "susturacak?",
+          "start": 104.15,
+          "end": 105.43
+        }
+      ]
+    },
+    {
+      "start": 105.43,
+      "end": 111.14,
+      "text": "Duysun be dağlar taşlar, \"Çok seviyorum\" demiş miydim?",
+      "words": [
+        {
+          "word": "Duysun",
+          "start": 105.43,
+          "end": 106.14
+        },
+        {
+          "word": "be",
+          "start": 106.14,
+          "end": 106.85
+        },
+        {
+          "word": "dağlar",
+          "start": 106.86,
+          "end": 107.57
+        },
+        {
+          "word": "taşlar,",
+          "start": 107.57,
+          "end": 108.28
+        },
+        {
+          "word": "\"Çok",
+          "start": 108.28,
+          "end": 108.99
+        },
+        {
+          "word": "seviyorum\"",
+          "start": 109.0,
+          "end": 109.71
+        },
+        {
+          "word": "demiş",
+          "start": 109.71,
+          "end": 110.42
+        },
+        {
+          "word": "miydim?",
+          "start": 110.43,
+          "end": 111.14
+        }
+      ]
+    },
+    {
+      "start": 111.14,
+      "end": 115.36,
+      "text": "Sarılırım, sarılırım",
+      "words": [
+        {
+          "word": "Sarılırım,",
+          "start": 111.14,
+          "end": 113.25
+        },
+        {
+          "word": "sarılırım",
+          "start": 113.25,
+          "end": 115.36
+        }
+      ]
+    },
+    {
+      "start": 115.36,
+      "end": 119.69,
+      "text": "Bırakmam, çağırırım",
+      "words": [
+        {
+          "word": "Bırakmam,",
+          "start": 115.36,
+          "end": 117.53
+        },
+        {
+          "word": "çağırırım",
+          "start": 117.53,
+          "end": 119.69
+        }
+      ]
+    },
+    {
+      "start": 119.69,
+      "end": 124.28,
+      "text": "Çağırırım, daha da sensiz yatmam",
+      "words": [
+        {
+          "word": "Çağırırım,",
+          "start": 119.69,
+          "end": 120.61
+        },
+        {
+          "word": "daha",
+          "start": 120.61,
+          "end": 121.53
+        },
+        {
+          "word": "da",
+          "start": 121.53,
+          "end": 122.45
+        },
+        {
+          "word": "sensiz",
+          "start": 122.44,
+          "end": 123.36
+        },
+        {
+          "word": "yatmam",
+          "start": 123.36,
+          "end": 124.28
+        }
+      ]
+    },
+    {
+      "start": 124.28,
+      "end": 128.7,
+      "text": "Olmazsan olmaz, büyümez çiçeklerim",
+      "words": [
+        {
+          "word": "Olmazsan",
+          "start": 124.28,
+          "end": 125.38
+        },
+        {
+          "word": "olmaz,",
+          "start": 125.38,
+          "end": 126.48
+        },
+        {
+          "word": "büyümez",
+          "start": 126.49,
+          "end": 127.59
+        },
+        {
+          "word": "çiçeklerim",
+          "start": 127.59,
+          "end": 128.69
+        }
+      ]
+    },
+    {
+      "start": 128.7,
+      "end": 133.09,
+      "text": "Toprağım havalanmaz, kurur gider bahçelerim",
+      "words": [
+        {
+          "word": "Toprağım",
+          "start": 128.7,
+          "end": 129.58
+        },
+        {
+          "word": "havalanmaz,",
+          "start": 129.58,
+          "end": 130.46
+        },
+        {
+          "word": "kurur",
+          "start": 130.46,
+          "end": 131.34
+        },
+        {
+          "word": "gider",
+          "start": 131.33,
+          "end": 132.21
+        },
+        {
+          "word": "bahçelerim",
+          "start": 132.21,
+          "end": 133.09
+        }
+      ]
+    },
+    {
+      "start": 133.09,
+      "end": 137.27,
+      "text": "Olmazsan olmaz, büyümez çiçeklerim",
+      "words": [
+        {
+          "word": "Olmazsan",
+          "start": 133.09,
+          "end": 134.13
+        },
+        {
+          "word": "olmaz,",
+          "start": 134.13,
+          "end": 135.18
+        },
+        {
+          "word": "büyümez",
+          "start": 135.18,
+          "end": 136.23
+        },
+        {
+          "word": "çiçeklerim",
+          "start": 136.23,
+          "end": 137.27
+        }
+      ]
+    },
+    {
+      "start": 137.27,
+      "end": 141.94,
+      "text": "Toprağım havalanmaz, kurur gider bahçelerim",
+      "words": [
+        {
+          "word": "Toprağım",
+          "start": 137.27,
+          "end": 138.2
+        },
+        {
+          "word": "havalanmaz,",
+          "start": 138.2,
+          "end": 139.13
+        },
+        {
+          "word": "kurur",
+          "start": 139.14,
+          "end": 140.07
+        },
+        {
+          "word": "gider",
+          "start": 140.07,
+          "end": 141.0
+        },
+        {
+          "word": "bahçelerim",
+          "start": 141.01,
+          "end": 141.94
+        }
+      ]
+    },
+    {
+      "start": 141.94,
+      "end": 146.09,
+      "text": "Olmazsan olmaz, büyümez çiçeklerim",
+      "words": [
+        {
+          "word": "Olmazsan",
+          "start": 141.94,
+          "end": 142.98
+        },
+        {
+          "word": "olmaz,",
+          "start": 142.98,
+          "end": 144.02
+        },
+        {
+          "word": "büyümez",
+          "start": 144.01,
+          "end": 145.05
+        },
+        {
+          "word": "çiçeklerim",
+          "start": 145.05,
+          "end": 146.09
+        }
+      ]
+    },
+    {
+      "start": 146.09,
+      "end": 150.39,
+      "text": "Toprağım havalanmaz, kurur gider bahçelerim",
+      "words": [
+        {
+          "word": "Toprağım",
+          "start": 146.09,
+          "end": 146.95
+        },
+        {
+          "word": "havalanmaz,",
+          "start": 146.95,
+          "end": 147.81
+        },
+        {
+          "word": "kurur",
+          "start": 147.81,
+          "end": 148.67
+        },
+        {
+          "word": "gider",
+          "start": 148.67,
+          "end": 149.53
+        },
+        {
+          "word": "bahçelerim",
+          "start": 149.53,
+          "end": 150.39
+        }
+      ]
+    },
+    {
+      "start": 150.39,
+      "end": 154.53,
+      "text": "Olmazsan olmaz, büyümez çiçeklerim",
+      "words": [
+        {
+          "word": "Olmazsan",
+          "start": 150.39,
+          "end": 151.42
+        },
+        {
+          "word": "olmaz,",
+          "start": 151.42,
+          "end": 152.45
+        },
+        {
+          "word": "büyümez",
+          "start": 152.46,
+          "end": 153.5
+        },
+        {
+          "word": "çiçeklerim",
+          "start": 153.5,
+          "end": 154.53
+        }
+      ]
+    },
+    {
+      "start": 154.53,
+      "end": 159.0,
+      "text": "Toprağım havalanmaz, kurur gider bahçelerim",
+      "words": [
+        {
+          "word": "Toprağım",
+          "start": 154.53,
+          "end": 155.42
+        },
+        {
+          "word": "havalanmaz,",
+          "start": 155.42,
+          "end": 156.31
+        },
+        {
+          "word": "kurur",
+          "start": 156.32,
+          "end": 157.21
+        },
+        {
+          "word": "gider",
+          "start": 157.21,
+          "end": 158.1
+        },
+        {
+          "word": "bahçelerim",
+          "start": 158.11,
+          "end": 159.0
+        }
+      ]
+    },
+    {
+      "start": 159.0,
+      "end": 163.0,
+      "text": "Toprağım havalanmaz, kurur gider bahçelerim",
+      "words": [
+        {
+          "word": "Toprağım",
+          "start": 159.0,
+          "end": 159.8
+        },
+        {
+          "word": "havalanmaz,",
+          "start": 159.8,
+          "end": 160.6
+        },
+        {
+          "word": "kurur",
+          "start": 160.6,
+          "end": 161.4
+        },
+        {
+          "word": "gider",
+          "start": 161.4,
+          "end": 162.2
+        },
+        {
+          "word": "bahçelerim",
+          "start": 162.2,
+          "end": 163.0
+        }
+      ]
+    }
+  ]
+}

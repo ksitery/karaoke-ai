@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+downloads/
+uploads/
+separated/mdx/*/vocals.mp3
+separated/mdx/*/no_vocals.mp3

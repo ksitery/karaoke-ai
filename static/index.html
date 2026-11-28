@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Google SEO Etiketleri -->
+    <title>AI Karaoke Stüdyosu | Ücretsiz Şarkıdan Vokal Silme & YouTube Karaoke Yapıcı</title>
+    <meta name="description" content="Herhangi bir YouTube şarkısını veya MP3 dosyasını yapay zeka ile saniyeler içinde karaokeye çevirin. Ücretsiz vokal silme, kelime kelime senkronize şarkı sözleri ve mikrofon kaydı.">
+    <meta name="keywords" content="karaoke yapma, şarkıdan vokal silme, youtube karaoke çevirici, ücretsiz karaoke programı, yapay zeka vokal ayırma, enstrümantal yapma">
+    <meta name="robots" content="index, follow">
+    
+    <meta property="og:title" content="AI Karaoke Stüdyosu - Yapay Zeka ile Ücretsiz Karaoke Yap">
+    <meta property="og:description" content="YouTube'dan şarkı ara veya dosya yükle; yapay zeka vokali silip sözleri milisaniyelik senkronize etsin.">
+    <meta property="og:type" content="website">
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "AI Karaoke Stüdyosu",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Web",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "TRY"
+      },
+      "description": "Meta Demucs, Faster-Whisper ve Gemini yapay zeka modelleriyle her şarkıyı ücretsiz karaokeye çeviren web stüdyosu."
+    }
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top left, #1e1b4b, #090d16 55%, #020617 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-strong {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(24px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+        }
+        .lyrics-container {
+            scroll-behavior: smooth;
+            mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+        }
+        .lyric-line {
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            color: rgba(148, 163, 184, 0.45);
+            transform: scale(0.96);
+        }
+        .lyric-line.active {
+            color: #ffffff;
+            transform: scale(1.05);
+        }
+        .lyric-word {
+            display: inline-block;
+            margin: 0 4px;
+            transition: color 0.1s ease, text-shadow 0.1s ease, transform 0.1s ease;
+        }
+        .lyric-word.sung {
+            color: #facc15;
+            text-shadow: 0 0 20px rgba(250, 204, 21, 0.8);
+            transform: translateY(-1px);
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 10px; }
+        
+        /* Sade Sahne Modu: Yalnızca Sözler ve Süre Paneli */
+        .fullscreen-stage {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 50 !important;
+            border-radius: 0 !important;
+            height: 100vh !important;
+            margin: 0 !important;
+            padding: 2rem !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            background: radial-gradient(circle at center, #1e1b4b 0%, #050811 100%) !important;
+        }
+        .fullscreen-stage .stage-header,
+        .fullscreen-stage .stage-visualizer,
+        .fullscreen-stage .stage-sync-bar,
+        .fullscreen-stage .stage-mixer-grid,
+        .fullscreen-stage .stage-downloads {
+            display: none !important;
+        }
+        .fullscreen-stage .lyrics-container {
+            height: 70vh !important;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .fullscreen-stage .lyric-line {
+            font-size: clamp(1.75rem, 4vw, 3.25rem) !important;
+        }
+        .fullscreen-stage .stage-exit-btn {
+            display: inline-flex !important;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-sky-500 selection:text-white">
+
+    <nav class="border-b border-white/10 bg-slate-950/60 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-500 flex items-center justify-center text-xl shadow-lg shadow-sky-500/20">
+                    🎤
+                </div>
+                <div>
+                    <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white to-sky-300 bg-clip-text text-transparent">AI Karaoke Stüdyosu</span>
+                    <span class="hidden sm:inline-block ml-2 text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">Ücretsiz Stüdyo</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="scrollToFeedback()" class="glass hover:bg-white/10 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition">
+                    <span>💬 Öneri / İstek</span>
+                </button>
+                <button onclick="toggleSettings()" class="glass hover:bg-white/10 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition">
+                    <span>⚙️ Yapay Zeka Ayarları</span>
+                </button>
+                <button id="navAdminBtn" onclick="openAdminModal()" class="glass hover:bg-amber-500/20 border-amber-500/30 text-amber-300 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition" title="Yönetici Paneli">
+                    <span>🔐 Admin</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Admin Paneli Modal -->
+    <div id="adminModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
+                <h2 class="font-extrabold text-xl text-amber-300">🔐 Yönetici Kontrol Paneli</h2>
+                <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+            </div>
+
+            <div id="adminLoginBox" class="space-y-4">
+                <p class="text-sm text-slate-300">Ziyaretçi önerilerini, hazır şarkı listesini ve manuel söz düzenleyiciyi açmak için yönetici şifrenizi girin:</p>
+                <div class="flex gap-3">
+                    <input type="password" id="adminPassInput" onkeydown="if(event.key==='Enter') loginAdmin()" placeholder="Yönetici şifresi..." class="flex-1 bg-slate-900 border border-white/15 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-amber-400">
+                    <button onclick="loginAdmin()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 py-3 rounded-xl text-sm transition">
+                        Giriş Yap
+                    </button>
+                </div>
+            </div>
+
+            <div id="adminContentBox" class="hidden space-y-6">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-sky-300">💬 Gelen Öneriler & Şarkı İstekleri</h3>
+                        <button onclick="refreshAdminData()" class="text-xs text-slate-400 hover:text-white">↻ Yenile</button>
+                    </div>
+                    <div id="adminFeedbackList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                </div>
+
+                <div class="border-t border-white/10 pt-5">
+                    <h3 class="font-bold text-emerald-300 mb-3">🎵 Önbellekteki Hazır Şarkılar</h3>
+                    <div id="adminSongsList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manuel Söz Düzenleyici Modal (Sadece Admin) -->
+    <div id="lyricsEditorModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-4xl w-full max-h-[88vh] flex flex-col p-6 shadow-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4 mb-4">
+                <div>
+                    <h2 class="font-extrabold text-xl text-amber-300">✏️ Manuel Söz ve Zamanlama Düzenleyici</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Satır metinlerini veya saniye değerlerini düzeltip kaydedin; vitrindeki herkeste güncellenir.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="shiftEditorAllRows(-0.5)" class="bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                        ⏪ Tümünü -0.5s
+                    </button>
+                    <button onclick="shiftEditorAllRows(0.5)" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                        ⏩ Tümünü +0.5s
+                    </button>
+                    <button onclick="closeLyricsEditor()" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2 px-2 pb-1.5 text-[11px] font-semibold text-slate-400">
+                <div class="col-span-2">Başlangıç (sn)</div>
+                <div class="col-span-2">Bitiş (sn)</div>
+                <div class="col-span-7">Şarkı Sözü Satırı</div>
+                <div class="col-span-1 text-center">Sil</div>
+            </div>
+
+            <div id="lyricsEditorRows" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+
+            <div class="border-t border-white/10 pt-4 mt-4 flex flex-wrap items-center justify-between gap-3">
+                <button onclick="addEditorRow()" class="glass hover:bg-white/10 text-sky-300 px-4 py-2.5 rounded-xl text-xs font-bold transition">
+                    + Yeni Satır Ekle
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeLyricsEditor()" class="glass hover:bg-white/10 text-slate-300 px-5 py-2.5 rounded-xl text-xs font-bold transition">
+                        İptal
+                    </button>
+                    <button onclick="saveEditedLyrics()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-6 py-2.5 rounded-xl text-xs font-extrabold shadow-lg transition">
+                        💾 Değişiklikleri Kaydet
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="settingsPanel" class="hidden max-w-6xl mx-auto px-4 pt-4">
+        <div class="glass-strong rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-sky-300 uppercase tracking-wider mb-1.5">Gemini API Anahtarı (Otomatik Söz Düzeltici)</label>
+                <input type="password" id="geminiKey" placeholder="AIzaSy... (Şarkı sözlerindeki hataları otomatik düzeltir)" class="w-full bg-slate-900/80 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-sky-300 uppercase tracking-wider mb-1.5">Söz Algılama Hassasiyeti (Whisper Modeli)</label>
+                <select id="whisperSize" class="w-full bg-slate-900/80 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
+                    <option value="base">Base (Hızlı - Önerilen)</option>
+                    <option value="small">Small (Daha Yüksek Türkçe Doğruluğu)</option>
+                    <option value="medium">Medium (Stüdyo Hassasiyeti - Daha Yavaş)</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        <header class="text-center max-w-2xl mx-auto mb-8">
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight mb-3 leading-tight">
+                Her Şarkıyı Saniyeler İçinde <span class="bg-gradient-to-r from-sky-400 via-indigo-400 to-amber-300 bg-clip-text text-transparent">Karaokeye Çevir</span>
+            </h1>
+            <p class="text-slate-400 text-sm sm:text-base">
+                YouTube'dan şarkı arayın veya ses dosyanızı yükleyin. Yapay zeka vokali stüdyo kalitesinde silsin, sözleri kelime kelime senkronize etsin.
+            </p>
+        </header>
+
+        <section class="glass rounded-3xl p-5 sm:p-7 mb-8 shadow-2xl">
+            <div class="flex gap-2 mb-6 border-b border-white/10 pb-4">
+                <button id="tabYtBtn" onclick="switchTab('yt')" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-slate-950 transition">
+                    🔍 YouTube'dan Ara
+                </button>
+                <button id="tabFileBtn" onclick="switchTab('file')" class="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-300 hover:bg-white/10 transition">
+                    📁 Dosya Yükle (MP3 / WAV)
+                </button>
+            </div>
+
+            <div id="ytTab">
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input type="text" id="searchInput" onkeydown="if(event.key==='Enter') searchSongs()" placeholder="Şarkı veya sanatçı adı yazın (Örn: Tarkan Kuzu Kuzu, Sezen Aksu)..." class="flex-1 bg-slate-900/90 border border-white/15 rounded-2xl px-5 py-3.5 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 transition">
+                    <button onclick="searchSongs()" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold px-8 py-3.5 rounded-2xl shadow-lg shadow-sky-500/25 transition cursor-pointer">
+                        Şarkı Ara
+                    </button>
+                </div>
+                <div id="searchResults" class="mt-6 grid grid-cols-1 gap-3"></div>
+            </div>
+
+            <div id="fileTab" class="hidden">
+                <div class="border-2 border-dashed border-white/20 rounded-2xl p-8 text-center hover:border-sky-400/60 transition">
+                    <input type="file" id="audioFileInput" accept=".mp3,.wav,.m4a,.ogg" class="hidden" onchange="updateFileName()">
+                    <label for="audioFileInput" class="cursor-pointer flex flex-col items-center">
+                        <span class="text-4xl mb-2">🎵</span>
+                        <span id="fileNameLabel" class="font-semibold text-sky-300">Bilgisayarınızdan bir şarkı seçin (MP3, WAV, M4A)</span>
+                        <span class="text-xs text-slate-400 mt-1">Maksimum ses kalitesiyle ayrıştırma yapılır</span>
+                    </label>
+                    <button onclick="processUploadedFile()" class="mt-5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold px-8 py-3 rounded-xl shadow-lg transition">
+                        🎤 Karaokeye Çevir
+                    </button>
+                </div>
+            </div>
+
+            <div id="loaderBox" class="hidden mt-6 glass-strong rounded-2xl p-6 text-center">
+                <div class="inline-block w-10 h-10 border-4 border-sky-400 border-t-transparent rounded-full animate-spin mb-3"></div>
+                <h3 id="loaderTitle" class="font-bold text-lg text-white">İşlem Başlatılıyor...</h3>
+                <p id="loaderDesc" class="text-sm text-sky-300 mt-1">Lütfen bekleyin, yapay zeka adımları canlı olarak takip ediliyor.</p>
+                <!-- Reklam / Sponsor & Destek Alanı (Google AdSense veya Shopier bağlantısı için hazır alan) -->
+                <div id="monetizationBanner" class="mt-4 pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-center gap-2 text-xs text-slate-300">
+                    <span>⚡ Sunucuları ücretsiz tutmamıza destek olmak veya özel stüdyo altyapı paketi almak ister misiniz?</span>
+                    <button onclick="scrollToFeedback()" class="text-amber-300 hover:text-amber-200 font-bold underline">Özel İstek & Destek →</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Hazır Karaoke Şarkıları Vitrini -->
+        <section id="readySongsSection" class="hidden glass rounded-3xl p-5 sm:p-7 mb-8 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-xl">⚡</span>
+                    <h2 class="font-extrabold text-lg sm:text-xl text-white">Hazır Karaoke Şarkıları</h2>
+                    <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Beklemeden Anında Başlat</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="readyFilterInput" oninput="filterReadySongs()" placeholder="Hazır listede ara..." class="bg-slate-900/90 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                    <span id="readyCountBadge" class="text-xs text-slate-400 shrink-0"></span>
+                </div>
+            </div>
+            <div id="readySongsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+
+        <section id="karaokeStage" class="hidden glass-strong rounded-3xl p-5 sm:p-8 mb-12 shadow-2xl relative overflow-hidden">
+            <div class="stage-header flex flex-wrap items-center justify-between gap-4 mb-4">
+                <div class="flex items-center gap-3">
+                    <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <h2 id="stageSongTitle" class="font-extrabold text-xl sm:text-2xl text-white truncate max-w-xl">Şarkı Adı</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="editLyricsAdminBtn" onclick="openLyricsEditor()" class="hidden bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                        <span>✏️ Sözleri Düzenle</span>
+                    </button>
+                    <button id="micBtn" onclick="toggleMicRecording()" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition">
+                        <span>🎙️ Sesimi Kaydet</span>
+                    </button>
+                    <button onclick="toggleFullscreen()" class="glass hover:bg-white/10 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                        ⛶ Sahne Modu
+                    </button>
+                </div>
+            </div>
+
+            <canvas id="visualizer" class="stage-visualizer w-full h-12 rounded-xl mb-4 opacity-80"></canvas>
+
+            <div id="lyricsBox" class="lyrics-container h-80 overflow-y-auto px-4 py-12 text-center select-none"></div>
+
+            <!-- Anlık Söz Zamanlama Kaydırma Şeridi -->
+            <div class="stage-sync-bar mt-4 flex flex-wrap items-center justify-center gap-2 bg-slate-900/70 border border-white/10 rounded-2xl px-4 py-2.5 text-xs">
+                <span class="text-slate-400 font-semibold">⏱️ Söz Zamanlama Kayması:</span>
+                <button onclick="adjustSyncOffset(-0.25)" class="glass hover:bg-white/10 text-sky-300 font-bold px-3 py-1.5 rounded-lg transition">-0.25 sn (Erken)</button>
+                <span id="syncOffsetDisplay" class="font-mono font-bold text-white px-2">0.00 sn</span>
+                <button onclick="adjustSyncOffset(0.25)" class="glass hover:bg-white/10 text-amber-300 font-bold px-3 py-1.5 rounded-lg transition">+0.25 sn (Geç)</button>
+                <button onclick="resetSyncOffset()" class="text-slate-400 hover:text-white underline px-2">Sıfırla</button>
+                <button id="saveSyncAdminBtn" onclick="saveSyncOffsetPermanently()" class="hidden bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-3.5 py-1.5 rounded-lg transition">
+                    💾 Kaymayı Kalıcı Kaydet (Admin)
+                </button>
+            </div>
+
+            <!-- Süre ve Kontrol Paneli -->
+            <div class="stage-controls mt-4 bg-slate-950/70 border border-white/10 rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center gap-3 mb-3">
+                    <span id="currentTime" class="text-xs font-mono text-slate-400 w-11">0:00</span>
+                    <input type="range" id="seekBar" min="0" max="100" value="0" step="0.1" oninput="seekTo(this.value)" class="flex-1 accent-sky-400 cursor-pointer h-1.5 bg-slate-700 rounded-lg">
+                    <span id="totalTime" class="text-xs font-mono text-slate-400 w-11">0:00</span>
+                </div>
+
+                <div class="stage-mixer-grid grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <div class="md:col-span-4 flex items-center justify-center md:justify-start gap-3">
+                        <button onclick="restartAudio()" class="glass hover:bg-white/10 p-3 rounded-xl text-white transition" title="Başa Sar">⏮</button>
+                        <button id="playPauseBtn" onclick="togglePlayPause()" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold px-7 py-3 rounded-xl shadow-lg shadow-sky-500/30 transition">
+                            ▶ Başlat
+                        </button>
+                    </div>
+
+                    <div class="md:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                        <div class="glass p-2.5 rounded-xl">
+                            <div class="flex justify-between text-slate-300 mb-1">
+                                <span>🎹 Altyapı Sesi</span>
+                                <span id="instVolText">100%</span>
+                            </div>
+                            <input type="range" id="instVol" min="0" max="1" step="0.05" value="1" oninput="updateMixer()" class="w-full accent-sky-400">
+                        </div>
+                        <div class="glass p-2.5 rounded-xl">
+                            <div class="flex justify-between text-slate-300 mb-1">
+                                <span>🗣️ Rehber Vokal</span>
+                                <span id="vocVolText">15%</span>
+                            </div>
+                            <input type="range" id="vocVol" min="0" max="1" step="0.05" value="0.15" oninput="updateMixer()" class="w-full accent-amber-400">
+                        </div>
+                        <div class="glass p-2.5 rounded-xl">
+                            <div class="flex justify-between text-slate-300 mb-1">
+                                <span>⚡ Tempo / Ton Hızı</span>
+                                <span id="rateText">1.00x</span>
+                            </div>
+                            <input type="range" id="playbackRate" min="0.75" max="1.25" step="0.05" value="1" oninput="updateRate()" class="w-full accent-indigo-400">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sahne Moduna Özel Sade Alt Bar -->
+                <div class="stage-exit-btn hidden items-center justify-center gap-3 mt-2">
+                    <button id="stagePlayPauseBtn" onclick="togglePlayPause()" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold px-6 py-2.5 rounded-xl text-sm transition">
+                        ▶ Başlat
+                    </button>
+                    <button onclick="toggleFullscreen()" class="glass hover:bg-white/10 text-slate-200 font-semibold px-5 py-2.5 rounded-xl text-sm transition">
+                        ✕ Sahne Modundan Çık
+                    </button>
+                </div>
+
+                <div class="stage-downloads mt-4 pt-4 border-t border-white/10 flex flex-wrap gap-3 justify-center sm:justify-end">
+                    <a id="downloadMicLink" class="hidden bg-rose-500 hover:bg-rose-400 text-white font-bold px-4 py-2 rounded-xl text-xs transition">
+                        ⬇️ Ses Kaydımı İndir
+                    </a>
+                    <a id="downloadInstLink" download="altyapi.mp3" class="glass hover:bg-white/10 text-sky-300 font-semibold px-4 py-2 rounded-xl text-xs transition">
+                        ⬇️ Enstrümantal Altyapıyı İndir
+                    </a>
+                    <a id="downloadVocLink" download="vokal.mp3" class="glass hover:bg-white/10 text-slate-300 font-semibold px-4 py-2 rounded-xl text-xs transition">
+                        ⬇️ Saf Vokal Kanalını İndir
+                    </a>
+                </div>
+            </div>
+
+            <audio id="instAudio" crossorigin="anonymous"></audio>
+            <audio id="vocAudio" crossorigin="anonymous"></audio>
+        </section>
+
+        <!-- Kullanıcı Öneri ve Şarkı İsteği Bölümü -->
+        <section id="feedbackSection" class="glass rounded-3xl p-6 sm:p-8 mt-10">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                <div>
+                    <h2 class="text-xl font-bold text-white">💬 Görüş, Öneri ve Şarkı İsteği</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">Eklenmesini istediğiniz özellikleri, hazır listeye eklenecek şarkı isteklerini veya özel stüdyo taleplerinizi iletin.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-3">
+                    <select id="fbCategory" class="w-full bg-slate-900/90 border border-white/15 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-sky-400">
+                        <option value="Şarkı İsteği">🎵 Hazır Liste Şarkı İsteği</option>
+                        <option value="Özellik Önerisi">💡 Özellik Önerisi</option>
+                        <option value="Özel Altyapı / İş Birliği">💼 Özel Altyapı / İş Birliği</option>
+                        <option value="Söz / Hata Bildirimi">🛠️ Söz / Hata Bildirimi</option>
+                    </select>
+                </div>
+                <div class="md:col-span-3">
+                    <input type="text" id="fbSender" placeholder="Adınız veya İletişim (İsteğe bağlı)" class="w-full bg-slate-900/90 border border-white/15 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                </div>
+                <div class="md:col-span-4">
+                    <input type="text" id="fbMessage" onkeydown="if(event.key==='Enter') submitFeedback()" placeholder="Önerinizi veya şarkı isteğinizi yazın..." class="w-full bg-slate-900/90 border border-white/15 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                </div>
+                <div class="md:col-span-2">
+                    <button onclick="submitFeedback()" class="w-full h-full bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold px-5 py-3 rounded-xl text-sm shadow-lg transition cursor-pointer">
+                        Gönder
+                    </button>
+                </div>
+            </div>
+            <div id="fbStatusMsg" class="hidden mt-3 text-xs font-semibold text-emerald-400"></div>
+        </section>
+
+        <section class="glass rounded-3xl p-6 sm:p-8 mt-8">
+            <h2 class="text-xl font-bold text-white mb-4">AI Karaoke Stüdyosu Nasıl Çalışır?</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-slate-300">
+                <div class="bg-white/5 p-4 rounded-2xl">
+                    <h3 class="font-bold text-sky-300 mb-1">1. Stüdyo Kalitesinde Vokal Silme</h3>
+                    <p class="text-slate-400">Meta AI tarafından geliştirilen Demucs derin öğrenme modeli, şarkıdaki insan sesini enstrümanlardan kayıpsız şekilde ayırır.</p>
+                </div>
+                <div class="bg-white/5 p-4 rounded-2xl">
+                    <h3 class="font-bold text-amber-300 mb-1">2. Milisaniyelik Söz Senkronizasyonu</h3>
+                    <p class="text-slate-400">Orijinal şarkı sözü veritabanı, Faster-Whisper ve Gemini yapay zekası her kelimenin söylendiği anı ekranda canlı vurgular.</p>
+                </div>
+                <div class="bg-white/5 p-4 rounded-2xl">
+                    <h3 class="font-bold text-indigo-300 mb-1">3. Rehber Vokal ve Kayıt</h3>
+                    <p class="text-slate-400">Şarkıyı söylerken zorlandığınız yerlerde orijinal sanatçının sesini kısık ayarda açabilir ve kendi performansınızı kaydedebilirsiniz.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let currentLyrics = [];
+        let currentSongData = null;
+        let readySongsCache = [];
+        let isProcessing = false;
+        let syncOffset = 0.0;
+        let adminPassword = sessionStorage.getItem('admin_pass') || '';
+        const instAudio = document.getElementById('instAudio');
+        const vocAudio = document.getElementById('vocAudio');
+        const lyricsBox = document.getElementById('lyricsBox');
+        let audioCtx, analyser, sourceNode;
+        let mediaRecorder, recordedChunks = [], isRecording = false;
+
+        document.getElementById('geminiKey').value = localStorage.getItem('gemini_key') || '';
+        document.getElementById('geminiKey').addEventListener('change', (e) => {
+            localStorage.setItem('gemini_key', e.target.value);
+        });
+
+        function updateAdminUIState() {
+            const editBtn = document.getElementById('editLyricsAdminBtn');
+            const navBtn = document.getElementById('navAdminBtn');
+            const saveSyncBtn = document.getElementById('saveSyncAdminBtn');
+            if (adminPassword) {
+                editBtn.classList.remove('hidden');
+                navBtn.innerHTML = '<span>🔓 Admin Aktif</span>';
+                if (Math.abs(syncOffset) > 0.01) {
+                    saveSyncBtn.classList.remove('hidden');
+                } else {
+                    saveSyncBtn.classList.add('hidden');
+                }
+            } else {
+                editBtn.classList.add('hidden');
+                saveSyncBtn.classList.add('hidden');
+                navBtn.innerHTML = '<span>🔐 Admin</span>';
+            }
+        }
+
+        function adjustSyncOffset(delta) {
+            syncOffset = Math.round((syncOffset + delta) * 100) / 100;
+            const sign = syncOffset > 0 ? '+' : '';
+            document.getElementById('syncOffsetDisplay').innerText = `${sign}${syncOffset.toFixed(2)} sn`;
+            updateAdminUIState();
+            syncLyricsLoop();
+        }
+
+        function resetSyncOffset() {
+            syncOffset = 0.0;
+            document.getElementById('syncOffsetDisplay').innerText = '0.00 sn';
+            updateAdminUIState();
+            syncLyricsLoop();
+        }
+
+        async function saveSyncOffsetPermanently() {
+            if (!adminPassword || !currentSongData || Math.abs(syncOffset) < 0.01) return;
+            const shiftedLyrics = currentLyrics.map(line => {
+                const newStart = Math.max(0, Number((line.start + syncOffset).toFixed(2)));
+                const newEnd = Math.max(newStart + 0.3, Number((line.end + syncOffset).toFixed(2)));
+                const newWords = (line.words || []).map(w => ({
+                    word: w.word,
+                    start: Math.max(0, Number((w.start + syncOffset).toFixed(2))),
+                    end: Math.max(0.1, Number((w.end + syncOffset).toFixed(2)))
+                }));
+                return { start: newStart, end: newEnd, text: line.text, words: newWords };
+            });
+
+            try {
+                const res = await fetch('/api/admin/save-lyrics', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': adminPassword
+                    },
+                    body: JSON.stringify({
+                        track_id: currentSongData.track_id,
+                        title: currentSongData.title,
+                        lyrics: shiftedLyrics
+                    })
+                });
+                if (!res.ok) throw new Error('Kaydedilemedi');
+
+                currentLyrics = shiftedLyrics;
+                currentSongData.lyrics = shiftedLyrics;
+                resetSyncOffset();
+                fetchReadySongs();
+                alert('✅ Zaman kayması kalıcı olarak şarkıya kaydedildi!');
+            } catch (e) {
+                alert('Hata: ' + e.message);
+            }
+        }
+
+        function openAdminModal() {
+            document.getElementById('adminModal').classList.remove('hidden');
+            if (adminPassword) {
+                refreshAdminData();
+            }
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminModal').classList.add('hidden');
+        }
+
+        async function loginAdmin() {
+            const pass = document.getElementById('adminPassInput').value.trim();
+            if (!pass) return;
+            adminPassword = pass;
+            const ok = await refreshAdminData();
+            if (ok) {
+                sessionStorage.setItem('admin_pass', pass);
+                updateAdminUIState();
+            } else {
+                adminPassword = '';
+                alert('Hatalı yönetici şifresi!');
+            }
+        }
+
+        async function refreshAdminData() {
+            try {
+                const res = await fetch('/api/admin/dashboard', {
+                    headers: { 'x-admin-password': adminPassword }
+                });
+                if (!res.ok) return false;
+
+                const data = await res.json();
+                document.getElementById('adminLoginBox').classList.add('hidden');
+                document.getElementById('adminContentBox').classList.remove('hidden');
+
+                const fbList = document.getElementById('adminFeedbackList');
+                fbList.innerHTML = '';
+                if (!data.feedbacks || data.feedbacks.length === 0) {
+                    fbList.innerHTML = '<p class="text-xs text-slate-400">Henüz gönderilmiş öneri veya istek yok.</p>';
+                } else {
+                    data.feedbacks.forEach(item => {
+                        const row = document.createElement('div');
+                        row.className = 'bg-slate-900/90 border border-white/10 rounded-xl p-3 flex items-start justify-between gap-3';
+                        row.innerHTML = `
+                            <div class="text-xs">
+                                <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-semibold">${item.category}</span>
+                                <span class="text-slate-400 ml-2">${item.sender} • ${item.created_at}</span>
+                                <p class="text-white text-sm mt-1.5">${item.message}</p>
+                            </div>
+                            <button onclick="deleteAdminFeedback('${item.id}')" class="text-rose-400 hover:text-rose-300 text-xs font-bold px-2 py-1 shrink-0">Sil</button>
+                        `;
+                        fbList.appendChild(row);
+                    });
+                }
+
+                const songList = document.getElementById('adminSongsList');
+                songList.innerHTML = '';
+                if (!data.songs || data.songs.length === 0) {
+                    songList.innerHTML = '<p class="text-xs text-slate-400">Önbellekte şarkı bulunmuyor.</p>';
+                } else {
+                    data.songs.forEach(song => {
+                        const row = document.createElement('div');
+                        row.className = 'bg-slate-900/90 border border-white/10 rounded-xl p-3 flex items-center justify-between gap-3';
+                        row.innerHTML = `
+                            <span class="text-sm text-white truncate">${song.title}</span>
+                            <button onclick="deleteAdminSong('${song.track_id}')" class="text-rose-400 hover:text-rose-300 text-xs font-bold px-2 py-1 shrink-0">Kaldır</button>
+                        `;
+                        songList.appendChild(row);
+                    });
+                }
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function deleteAdminFeedback(fbId) {
+            await fetch(`/api/admin/feedback/${fbId}`, {
+                method: 'DELETE',
+                headers: { 'x-admin-password': adminPassword }
+            });
+            refreshAdminData();
+        }
+
+        async function deleteAdminSong(trackId) {
+            await fetch(`/api/admin/song/${trackId}`, {
+                method: 'DELETE',
+                headers: { 'x-admin-password': adminPassword }
+            });
+            refreshAdminData();
+            fetchReadySongs();
+        }
+
+        function openLyricsEditor() {
+            if (!adminPassword || !currentSongData) return;
+            const container = document.getElementById('lyricsEditorRows');
+            container.innerHTML = '';
+            currentLyrics.forEach(line => {
+                appendEditorRowElement(
+                    Math.max(0, line.start + syncOffset),
+                    Math.max(0.2, line.end + syncOffset),
+                    line.text
+                );
+            });
+            document.getElementById('lyricsEditorModal').classList.remove('hidden');
+        }
+
+        function closeLyricsEditor() {
+            document.getElementById('lyricsEditorModal').classList.add('hidden');
+        }
+
+        function shiftEditorAllRows(delta) {
+            const rows = document.querySelectorAll('.editor-lyric-row');
+            rows.forEach(row => {
+                const inputs = row.querySelectorAll('input');
+                const s = Math.max(0, (parseFloat(inputs[0].value) || 0) + delta);
+                const e = Math.max(s + 0.3, (parseFloat(inputs[1].value) || 0) + delta);
+                inputs[0].value = s.toFixed(2);
+                inputs[1].value = e.toFixed(2);
+            });
+        }
+
+        function appendEditorRowElement(start = 0, end = 0, text = '') {
+            const container = document.getElementById('lyricsEditorRows');
+            const row = document.createElement('div');
+            row.className = 'editor-lyric-row grid grid-cols-12 gap-2 items-center bg-slate-900/90 border border-white/10 rounded-xl p-2';
+            row.innerHTML = `
+                <input type="number" step="0.1" value="${Number(start).toFixed(2)}" title="Başlangıç (sn)" class="col-span-2 bg-slate-950 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-sky-300 font-mono">
+                <input type="number" step="0.1" value="${Number(end).toFixed(2)}" title="Bitiş (sn)" class="col-span-2 bg-slate-950 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-amber-300 font-mono">
+                <input type="text" value="${text.replace(/"/g, '&quot;')}" placeholder="Şarkı sözü satırı..." class="col-span-7 bg-slate-950 border border-white/15 rounded-lg px-3 py-1.5 text-sm text-white">
+                <button onclick="this.parentElement.remove()" class="col-span-1 text-rose-400 hover:text-rose-300 text-xs font-bold text-center" title="Satırı Sil">✕</button>
+            `;
+            container.appendChild(row);
+        }
+
+        function addEditorRow() {
+            const rows = document.querySelectorAll('.editor-lyric-row');
+            let lastEnd = 0;
+            if (rows.length > 0) {
+                const inputs = rows[rows.length - 1].querySelectorAll('input');
+                lastEnd = parseFloat(inputs[1].value) || 0;
+            }
+            appendEditorRowElement(lastEnd + 0.5, lastEnd + 3.5, '');
+        }
+
+        async function saveEditedLyrics() {
+            if (!adminPassword || !currentSongData) return;
+            const rows = document.querySelectorAll('.editor-lyric-row');
+            const updatedLyrics = [];
+
+            rows.forEach(row => {
+                const inputs = row.querySelectorAll('input');
+                const start = parseFloat(inputs[0].value) || 0;
+                const end = parseFloat(inputs[1].value) || (start + 2);
+                const text = inputs[2].value.trim();
+                if (!text) return;
+
+                const rawWords = text.split(/\s+/);
+                const duration = Math.max(0.2, end - start);
+                const step = duration / rawWords.length;
+                const words = rawWords.map((w, idx) => ({
+                    word: w,
+                    start: Number((start + idx * step).toFixed(2)),
+                    end: Number((start + (idx + 1) * step).toFixed(2))
+                }));
+
+                updatedLyrics.push({ start, end, text, words });
+            });
+
+            try {
+                const res = await fetch('/api/admin/save-lyrics', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': adminPassword
+                    },
+                    body: JSON.stringify({
+                        track_id: currentSongData.track_id,
+                        title: currentSongData.title,
+                        lyrics: updatedLyrics
+                    })
+                });
+                if (!res.ok) throw new Error('Kaydedilemedi');
+
+                currentLyrics = updatedLyrics;
+                currentSongData.lyrics = updatedLyrics;
+                resetSyncOffset();
+                renderLyricsDOM();
+                fetchReadySongs();
+                closeLyricsEditor();
+                alert('✅ Şarkı sözleri ve zamanlamalar başarıyla güncellendi!');
+            } catch (e) {
+                alert('Hata: ' + e.message);
+            }
+        }
+
+        function scrollToFeedback() {
+            document.getElementById('feedbackSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function submitFeedback() {
+            const category = document.getElementById('fbCategory').value;
+            const sender = document.getElementById('fbSender').value.trim();
+            const messageInput = document.getElementById('fbMessage');
+            const message = messageInput.value.trim();
+            const statusEl = document.getElementById('fbStatusMsg');
+
+            if (!message) {
+                alert('Lütfen mesaj alanını doldurun.');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ category, sender, message })
+                });
+                if (!res.ok) throw new Error('Gönderilemedi');
+                messageInput.value = '';
+                statusEl.innerText = '✅ Teşekkürler! Mesajınız başarıyla kaydedildi.';
+                statusEl.classList.remove('hidden');
+                setTimeout(() => statusEl.classList.add('hidden'), 4000);
+            } catch (e) {
+                alert('Öneri gönderilirken hata oluştu: ' + e.message);
+            }
+        }
+
+        function renderReadyGrid(list) {
+            const grid = document.getElementById('readySongsGrid');
+            const badge = document.getElementById('readyCountBadge');
+            badge.innerText = `${list.length} şarkı`;
+            grid.innerHTML = '';
+
+            list.forEach(song => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900/70 hover:bg-slate-900 border border-white/10 hover:border-emerald-400/40 rounded-2xl p-3 flex items-center justify-between gap-3 transition cursor-pointer';
+                card.onclick = () => loadKaraokeStage(song);
+                const thumbHtml = song.thumbnail
+                    ? `<img src="${song.thumbnail}" alt="${song.title}" class="w-14 h-14 object-cover rounded-xl shrink-0">`
+                    : `<div class="w-14 h-14 rounded-xl bg-indigo-500/20 flex items-center justify-center text-xl shrink-0">🎵</div>`;
+                card.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        ${thumbHtml}
+                        <div class="min-w-0">
+                            <h3 class="font-bold text-white text-sm truncate">${song.title}</h3>
+                            <span class="text-xs text-emerald-400 font-medium">▶ Hemen Söyle</span>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterReadySongs() {
+            const q = document.getElementById('readyFilterInput').value.trim().toLowerCase();
+            if (!q) {
+                renderReadyGrid(readySongsCache);
+                return;
+            }
+            const filtered = readySongsCache.filter(s => s.title.toLowerCase().includes(q));
+            renderReadyGrid(filtered);
+        }
+
+        async function fetchReadySongs() {
+            try {
+                const res = await fetch('/api/ready-songs');
+                const data = await res.json();
+                readySongsCache = data.songs || [];
+                const section = document.getElementById('readySongsSection');
+
+                if (readySongsCache.length === 0) {
+                    section.classList.add('hidden');
+                    return;
+                }
+
+                section.classList.remove('hidden');
+                renderReadyGrid(readySongsCache);
+            } catch (e) {
+                console.error('Hazır şarkılar yüklenemedi:', e);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchReadySongs();
+            updateAdminUIState();
+        });
+
+        function toggleSettings() {
+            document.getElementById('settingsPanel').classList.toggle('hidden');
+        }
+
+        function switchTab(tab) {
+            const ytTab = document.getElementById('ytTab');
+            const fileTab = document.getElementById('fileTab');
+            const ytBtn = document.getElementById('tabYtBtn');
+            const fileBtn = document.getElementById('tabFileBtn');
+            if (tab === 'yt') {
+                ytTab.classList.remove('hidden');
+                fileTab.classList.add('hidden');
+                ytBtn.className = "px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-slate-950 transition";
+                fileBtn.className = "px-5 py-2.5 rounded-xl text-sm font-bold text-slate-300 hover:bg-white/10 transition";
+            } else {
+                fileTab.classList.remove('hidden');
+                ytTab.classList.add('hidden');
+                fileBtn.className = "px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-slate-950 transition";
+                ytBtn.className = "px-5 py-2.5 rounded-xl text-sm font-bold text-slate-300 hover:bg-white/10 transition";
+            }
+        }
+
+        function updateFileName() {
+            const file = document.getElementById('audioFileInput').files[0];
+            if (file) document.getElementById('fileNameLabel').innerText = "Seçilen Dosya: " + file.name;
+        }
+
+        async function searchSongs() {
+            const q = document.getElementById('searchInput').value.trim();
+            if (!q) return;
+            const resultsDiv = document.getElementById('searchResults');
+            resultsDiv.innerHTML = '<div class="text-center text-sky-300 py-4 animate-pulse">YouTube sonuçları getiriliyor...</div>';
+
+            try {
+                const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Arama hatası');
+
+                resultsDiv.innerHTML = '';
+                data.results.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-slate-900/70 hover:bg-slate-900 border border-white/10 rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-4 transition';
+                    card.innerHTML = `
+                        <div class="flex items-center gap-4 w-full sm:w-auto">
+                            <img src="${item.thumbnail}" alt="${item.title}" class="w-24 h-16 object-cover rounded-xl shadow">
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-white text-sm sm:text-base truncate max-w-md">${item.title}</h3>
+                                <p class="text-xs text-slate-400">${item.channel}</p>
+                            </div>
+                        </div>
+                        <button onclick="processYoutube('${item.url}')" class="w-full sm:w-auto bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 border border-sky-500/40 font-bold px-5 py-2.5 rounded-xl text-sm transition cursor-pointer shrink-0">
+                            🎤 Karaoke Yap
+                        </button>
+                    `;
+                    resultsDiv.appendChild(card);
+                });
+            } catch (err) {
+                resultsDiv.innerHTML = `<div class="text-rose-400 text-sm text-center py-3">Hata: ${err.message}</div>`;
+            }
+        }
+
+        function pollJobStatus(jobId) {
+            const loader = document.getElementById('loaderBox');
+            const loaderTitle = document.getElementById('loaderTitle');
+            const interval = setInterval(async () => {
+                try {
+                    const res = await fetch(`/api/status/${jobId}`);
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || 'Durum alınamadı');
+
+                    loaderTitle.innerText = data.step || 'İşleniyor...';
+
+                    if (data.status === 'completed') {
+                        clearInterval(interval);
+                        isProcessing = false;
+                        loader.classList.add('hidden');
+                        loadKaraokeStage(data.result);
+                        fetchReadySongs();
+                    } else if (data.status === 'failed') {
+                        clearInterval(interval);
+                        isProcessing = false;
+                        loader.classList.add('hidden');
+                        alert("Hata oluştu: " + (data.error || 'Bilinmeyen hata'));
+                    }
+                } catch (err) {
+                    clearInterval(interval);
+                    isProcessing = false;
+                    loader.classList.add('hidden');
+                    alert("Bağlantı hatası: " + err.message);
+                }
+            }, 2500);
+        }
+
+        async function processYoutube(url) {
+            if (isProcessing) return;
+            isProcessing = true;
+            const loader = document.getElementById('loaderBox');
+            loader.classList.remove('hidden');
+            document.getElementById('loaderTitle').innerText = 'İşlem sıraya alınıyor...';
+            document.getElementById('karaokeStage').classList.add('hidden');
+
+            const formData = new FormData();
+            formData.append('url', url);
+            formData.append('gemini_key', document.getElementById('geminiKey').value);
+            formData.append('whisper_size', document.getElementById('whisperSize').value);
+
+            try {
+                const res = await fetch('/api/process-youtube', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Başlatılamadı');
+                pollJobStatus(data.job_id);
+            } catch (err) {
+                isProcessing = false;
+                loader.classList.add('hidden');
+                alert("Hata oluştu: " + err.message);
+            }
+        }
+
+        async function processUploadedFile() {
+            if (isProcessing) return;
+            const fileInput = document.getElementById('audioFileInput');
+            if (!fileInput.files[0]) {
+                alert("Lütfen önce bir ses dosyası seçin.");
+                return;
+            }
+            isProcessing = true;
+            const loader = document.getElementById('loaderBox');
+            loader.classList.remove('hidden');
+            document.getElementById('loaderTitle').innerText = 'Dosya sıraya alınıyor...';
+            document.getElementById('karaokeStage').classList.add('hidden');
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('gemini_key', document.getElementById('geminiKey').value);
+            formData.append('whisper_size', document.getElementById('whisperSize').value);
+
+            try {
+                const res = await fetch('/api/process-upload', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Dosya işlenemedi');
+                pollJobStatus(data.job_id);
+            } catch (err) {
+                isProcessing = false;
+                loader.classList.add('hidden');
+                alert("Hata oluştu: " + err.message);
+            }
+        }
+
+        function loadKaraokeStage(data) {
+            currentSongData = data;
+            resetSyncOffset();
+            document.getElementById('stageSongTitle').innerText = data.title;
+            instAudio.pause();
+            vocAudio.pause();
+            document.getElementById('playPauseBtn').innerText = '▶ Başlat';
+            document.getElementById('stagePlayPauseBtn').innerText = '▶ Başlat';
+
+            instAudio.src = data.inst_url;
+            vocAudio.src = data.vocals_url;
+            vocAudio.volume = parseFloat(document.getElementById('vocVol').value);
+            instAudio.volume = parseFloat(document.getElementById('instVol').value);
+
+            const instExt = data.inst_url.split('.').pop();
+            const vocExt = data.vocals_url.split('.').pop();
+            document.getElementById('downloadInstLink').href = data.inst_url;
+            document.getElementById('downloadInstLink').download = `${data.title}_altyapi.${instExt}`;
+            document.getElementById('downloadVocLink').href = data.vocals_url;
+            document.getElementById('downloadVocLink').download = `${data.title}_vokal.${vocExt}`;
+
+            currentLyrics = data.lyrics || [];
+            renderLyricsDOM();
+            updateAdminUIState();
+
+            const stage = document.getElementById('karaokeStage');
+            stage.classList.remove('hidden');
+            stage.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function renderLyricsDOM() {
+            lyricsBox.innerHTML = '';
+            if (currentLyrics.length === 0) {
+                lyricsBox.innerHTML = '<p class="text-slate-400">Bu parçada söz algılanmadı (Enstrümantal parça olabilir).</p>';
+                return;
+            }
+            currentLyrics.forEach((line, lIdx) => {
+                const p = document.createElement('div');
+                p.className = 'lyric-line text-xl sm:text-3xl font-bold my-5 leading-relaxed';
+                p.id = `line-${lIdx}`;
+                if (line.words && line.words.length > 0) {
+                    line.words.forEach((w, wIdx) => {
+                        const span = document.createElement('span');
+                        span.className = 'lyric-word';
+                        span.id = `word-${lIdx}-${wIdx}`;
+                        span.innerText = w.word;
+                        p.appendChild(span);
+                    });
+                } else {
+                    p.innerText = line.text;
+                }
+                lyricsBox.appendChild(p);
+            });
+        }
+
+        function setupVisualizer() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 128;
+            sourceNode = audioCtx.createMediaElementSource(instAudio);
+            sourceNode.connect(analyser);
+            analyser.connect(audioCtx.destination);
+
+            const canvas = document.getElementById('visualizer');
+            const ctx = canvas.getContext('2d');
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+
+            function draw() {
+                requestAnimationFrame(draw);
+                analyser.getByteFrequencyData(dataArray);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                const barWidth = (canvas.width / bufferLength) * 1.8;
+                let x = 0;
+                for (let i = 0; i < bufferLength; i++) {
+                    const barHeight = (dataArray[i] / 255) * canvas.height;
+                    const grad = ctx.createLinearGradient(0, canvas.height, 0, 0);
+                    grad.addColorStop(0, '#38bdf8');
+                    grad.addColorStop(1, '#facc15');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(x, canvas.height - barHeight, barWidth - 2, barHeight);
+                    x += barWidth;
+                }
+            }
+            draw();
+        }
+
+        function togglePlayPause() {
+            setupVisualizer();
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            const btn = document.getElementById('playPauseBtn');
+            const stageBtn = document.getElementById('stagePlayPauseBtn');
+            if (instAudio.paused) {
+                vocAudio.currentTime = instAudio.currentTime;
+                instAudio.play();
+                vocAudio.play();
+                btn.innerText = '⏸ Duraklat';
+                stageBtn.innerText = '⏸ Duraklat';
+            } else {
+                instAudio.pause();
+                vocAudio.pause();
+                btn.innerText = '▶ Devam Et';
+                stageBtn.innerText = '▶ Devam Et';
+            }
+        }
+
+        function restartAudio() {
+            instAudio.currentTime = 0;
+            vocAudio.currentTime = 0;
+            syncLyricsLoop();
+        }
+
+        function seekTo(val) {
+            if (!instAudio.duration) return;
+            const t = (val / 100) * instAudio.duration;
+            instAudio.currentTime = t;
+            vocAudio.currentTime = t;
+            syncLyricsLoop();
+        }
+
+        function updateMixer() {
+            const iv = document.getElementById('instVol').value;
+            const vv = document.getElementById('vocVol').value;
+            instAudio.volume = iv;
+            vocAudio.volume = vv;
+            document.getElementById('instVolText').innerText = Math.round(iv * 100) + '%';
+            document.getElementById('vocVolText').innerText = Math.round(vv * 100) + '%';
+        }
+
+        function updateRate() {
+            const rate = parseFloat(document.getElementById('playbackRate').value);
+            instAudio.playbackRate = rate;
+            vocAudio.playbackRate = rate;
+            document.getElementById('rateText').innerText = rate.toFixed(2) + 'x';
+        }
+
+        function toggleFullscreen() {
+            document.getElementById('karaokeStage').classList.toggle('fullscreen-stage');
+        }
+
+        async function toggleMicRecording() {
+            const btn = document.getElementById('micBtn');
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    recordedChunks = [];
+                    mediaRecorder = new MediaRecorder(stream);
+                    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.getElementById('downloadMicLink');
+                        link.href = url;
+                        link.download = 'karaoke_kaydim.webm';
+                        link.classList.remove('hidden');
+                    };
+                    mediaRecorder.start();
+                    isRecording = true;
+                    btn.innerHTML = '<span>⏹ Kaydı Bitir</span>';
+                    btn.classList.add('animate-pulse', 'bg-rose-600', 'text-white');
+                } catch (err) {
+                    alert("Mikrofon izni verilmedi: " + err.message);
+                }
+            } else {
+                mediaRecorder.stop();
+                isRecording = false;
+                btn.innerHTML = '<span>🎙️ Yeniden Kaydet</span>';
+                btn.classList.remove('animate-pulse', 'bg-rose-600', 'text-white');
+            }
+        }
+
+        function fmtTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function syncLyricsLoop() {
+            const t = instAudio.currentTime;
+            if (instAudio.duration) {
+                document.getElementById('seekBar').value = (t / instAudio.duration) * 100;
+                document.getElementById('currentTime').innerText = fmtTime(t);
+                document.getElementById('totalTime').innerText = fmtTime(instAudio.duration);
+            }
+
+            currentLyrics.forEach((line, lIdx) => {
+                const lineEl = document.getElementById(`line-${lIdx}`);
+                if (!lineEl) return;
+                const adjStart = line.start + syncOffset;
+                const adjEnd = line.end + syncOffset;
+                const active = t >= adjStart && t <= adjEnd + 0.15;
+                if (active) {
+                    if (!lineEl.classList.contains('active')) {
+                        lineEl.classList.add('active');
+                        lineEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                } else {
+                    lineEl.classList.remove('active');
+                }
+
+                if (line.words) {
+                    line.words.forEach((w, wIdx) => {
+                        const wEl = document.getElementById(`word-${lIdx}-${wIdx}`);
+                        if (wEl) {
+                            if (t >= (w.start + syncOffset)) wEl.classList.add('sung');
+                            else wEl.classList.remove('sung');
+                        }
+                    });
+                }
+            });
+        }
+
+        setInterval(syncLyricsLoop, 50);
+    </script>
+</body>
+</html>

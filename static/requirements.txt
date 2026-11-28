@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+python-multipart
+yt-dlp
+demucs
+faster-whisper
+google-genai
+syncedlyrics

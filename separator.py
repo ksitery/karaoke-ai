@@ -7,7 +7,8 @@ import torch
 
 def separate_audio(input_path: str, output_dir: str = "separated", progress_callback=None) -> tuple[str, str]:
     """
-    Demucs işlemini düşük bellek tüketimi ve canlı ilerleme takibiyle çalıştırır.
+    Demucs işlemini dengeli segment boyutu, düşük bellek kullanımı ve canlı
+    ilerleme takibiyle çalıştırır.
     """
     os.makedirs(output_dir, exist_ok=True)
     track_name = os.path.splitext(os.path.basename(input_path))[0]
@@ -35,7 +36,7 @@ def separate_audio(input_path: str, output_dir: str = "separated", progress_call
         "--shifts",
         "0",
         "--segment",
-        "7",
+        "10",
         "--mp3",
         "--mp3-bitrate=128",
         "-o",

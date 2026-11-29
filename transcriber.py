@@ -70,79 +70,10 @@ def parse_lrc_to_lines(lrc_text: str) -> list[dict]:
     return lines
 
 
-def detect_first_vocal_onset(vocals_path: str) -> float | None:
-    """
-    Ayrıştırılmış vokal kanalındaki ilk gerçek insan sesi başlangıcını (saniye) bulur.
-    """
-    model = None
-    try:
-        model = WhisperModel(
-            "tiny",
-            device="cpu",
-            compute_type="int8",
-            cpu_threads=1,
-            num_workers=1,
-        )
-        segments, _ = model.transcribe(
-            vocals_path,
-            vad_filter=True,
-            vad_parameters=dict(min_silence_duration_ms=300),
-        )
-        for seg in segments:
-            if seg.text and seg.text.strip():
-                return round(float(seg.start), 2)
-    except Exception:
-        return None
-    finally:
-        if model is not None:
-            del model
-        gc.collect()
-    return None
-
-
-def align_lyrics_to_vocal_onset(lines: list[dict], vocals_path: str) -> list[dict]:
-    """
-    Veritabanından gelen LRC sözlerinin ilk satırı ile vokal dosyasındaki
-    ilk gerçek ses arasındaki fark 0.6 sn ile 6.0 sn arasındaysa tüm sözleri
-    otomatik olarak vokal girişine hizalar.
-    """
-    if not lines or not os.path.exists(vocals_path):
-        return lines
-
-    onset = detect_first_vocal_onset(vocals_path)
-    if onset is None:
-        return lines
-
-    first_lyric_start = lines[0]["start"]
-    offset = round(onset - first_lyric_start, 2)
-
-    if 0.6 <= abs(offset) <= 6.0:
-        shifted = []
-        for line in lines:
-            new_start = max(0.0, round(line["start"] + offset, 2))
-            new_end = max(new_start + 0.3, round(line["end"] + offset, 2))
-            new_words = []
-            for w in line.get("words", []):
-                new_words.append({
-                    "word": w["word"],
-                    "start": max(0.0, round(w["start"] + offset, 2)),
-                    "end": max(0.1, round(w["end"] + offset, 2)),
-                })
-            shifted.append({
-                "start": new_start,
-                "end": new_end,
-                "text": line["text"],
-                "words": new_words,
-            })
-        return shifted
-
-    return lines
-
-
 def fetch_official_synced_lyrics(title: str, vocals_path: str = "") -> list[dict] | None:
     """
-    LRCLIB ve Musixmatch veritabanlarından resmi zaman damgalı şarkı sözlerini çeker
-    ve vokal girişine göre otomatik kalibre eder.
+    LRCLIB ve Musixmatch veritabanlarından resmi zaman damgalı şarkı sözlerini çeker.
+    Ek Whisper başlangıç taramasını atlayarak hız ve bellek tasarrufu sağlar.
     """
     clean_query = clean_song_title(title)
     try:
@@ -150,8 +81,6 @@ def fetch_official_synced_lyrics(title: str, vocals_path: str = "") -> list[dict
         if lrc_data:
             parsed = parse_lrc_to_lines(lrc_data)
             if len(parsed) >= 3:
-                if vocals_path:
-                    parsed = align_lyrics_to_vocal_onset(parsed, vocals_path)
                 return parsed
     except Exception:
         pass

@@ -5,6 +5,7 @@ import queue
 import re
 import shutil
 import threading
+import time
 import urllib.parse
 import urllib.request
 import uuid
@@ -181,7 +182,16 @@ def get_best_lyrics(vocals_path: str, title: str, gemini_key: str, whisper_size:
     return refine_lyrics_with_gemini(raw_lyrics, title, effective_key)
 
 
+def _cleanup_file(path: str | None):
+    if path and os.path.exists(path):
+        try:
+            os.remove(path)
+        except Exception:
+            pass
+
+
 def execute_url_job(job_id: str, url: str, title_hint: str, gemini_key: str, whisper_size: str):
+    audio_path = None
     try:
         effective_key = resolve_gemini_api_key(gemini_key)
 
@@ -198,7 +208,7 @@ def execute_url_job(job_id: str, url: str, title_hint: str, gemini_key: str, whi
         def update_step(msg: str):
             JOBS[job_id]["step"] = msg
 
-        JOBS[job_id]["step"] = "2/3 ⚡ AI modeli hazırlanıyor..."
+        JOBS[job_id]["step"] = "2/3 ⚡ Vokal ayrıştırılıyor..."
         vocals_path, inst_path = separate_audio(audio_path, progress_callback=update_step)
 
         JOBS[job_id]["step"] = "3/3 📝 Orijinal sözler ve zamanlamalar eşleştiriliyor..."
@@ -216,6 +226,8 @@ def execute_url_job(job_id: str, url: str, title_hint: str, gemini_key: str, whi
         JOBS[job_id] = {"status": "completed", "step": "Tamamlandı!", "result": result}
     except Exception as e:
         JOBS[job_id] = {"status": "failed", "step": "Hata oluştu", "error": str(e)}
+    finally:
+        _cleanup_file(audio_path)
 
 
 def execute_upload_job(job_id: str, save_path: str, safe_name: str, gemini_key: str, whisper_size: str):
@@ -230,7 +242,7 @@ def execute_upload_job(job_id: str, save_path: str, safe_name: str, gemini_key: 
         def update_step(msg: str):
             JOBS[job_id]["step"] = msg
 
-        JOBS[job_id]["step"] = "1/2 ⚡ AI modeli hazırlanıyor..."
+        JOBS[job_id]["step"] = "1/2 ⚡ Vokal ayrıştırılıyor..."
         vocals_path, inst_path = separate_audio(save_path, progress_callback=update_step)
 
         JOBS[job_id]["step"] = "2/2 📝 Orijinal sözler ve zamanlamalar eşleştiriliyor..."
@@ -248,6 +260,8 @@ def execute_upload_job(job_id: str, save_path: str, safe_name: str, gemini_key: 
         JOBS[job_id] = {"status": "completed", "step": "Tamamlandı!", "result": result}
     except Exception as e:
         JOBS[job_id] = {"status": "failed", "step": "Hata oluştu", "error": str(e)}
+    finally:
+        _cleanup_file(save_path)
 
 
 def queue_worker_loop():
@@ -280,7 +294,11 @@ def enqueue_job(job_id: str, payload: dict):
         PENDING_ORDER.append(job_id)
         pos = len(PENDING_ORDER)
     step_msg = "İşlem başlatılıyor..." if pos == 1 else f"⏳ Sırada {pos}. kişisiniz (Önünüzde {pos - 1} işlem var)..."
-    JOBS[job_id] = {"status": "processing", "step": step_msg}
+    JOBS[job_id] = {
+        "status": "processing",
+        "step": step_msg,
+        "started_at": time.monotonic(),
+    }
     JOB_QUEUE.put(payload)
 
 
@@ -494,9 +512,19 @@ async def api_job_status(job_id: str):
     job = JOBS.get(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Görev bulunamadı.")
-    with QUEUE_LOCK:
-        if job.get("status") == "processing" and job_id in PENDING_ORDER:
-            idx = PENDING_ORDER.index(job_id)
-            if idx > 0:
-                job["step"] = f"⏳ Sırada {idx + 1}. kişisiniz (Önünüzde {idx} işlem var)..."
-    return job
+
+    response_job = dict(job)
+    started_at = response_job.pop("started_at", None)
+
+    if response_job.get("status") == "processing":
+        elapsed = int(time.monotonic() - started_at) if started_at else 0
+        with QUEUE_LOCK:
+            if job_id in PENDING_ORDER:
+                idx = PENDING_ORDER.index(job_id)
+                if idx > 0:
+                    response_job["step"] = f"⏳ Sırada {idx + 1}. kişisiniz (Önünüzde {idx} işlem var) • {elapsed} sn"
+                    return response_job
+        base_step = response_job.get("step", "İşleniyor...")
+        response_job["step"] = f"{base_step} ({elapsed} sn)"
+
+    return response_job

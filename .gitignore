@@ -1,8 +1,15 @@
 __pycache__/
 *.py[cod]
+*$py.class
 .venv/
 venv/
+env/
+.env
+*.egg-info/
 downloads/*
 uploads/*
+separated/*
 !downloads/.gitkeep
 !uploads/.gitkeep
+!separated/.gitkeep
+feedback_list.json

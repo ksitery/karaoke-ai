@@ -48,6 +48,7 @@ def _base_ydl_opts(cookie_path: str | None = None) -> dict:
         "quiet": True,
         "no_warnings": True,
         "nocheckcertificate": True,
+        "socket_timeout": 20,
     }
     if cookie_path and os.path.exists(cookie_path):
         opts["cookiefile"] = cookie_path
@@ -70,12 +71,12 @@ def search_youtube(query: str, max_results: int = 5) -> list[dict]:
                 **_base_ydl_opts(cookie_path),
                 "extract_flat": True,
             }
-            search_query = f"ytsearch{max_results}:{query} official audio"
+            search_query = f"ytsearch{max_results}:{query}"
             results = []
 
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(search_query, download=False)
-                for entry in info.get("entries", []):
+                for entry in (info or {}).get("entries", []) or []:
                     if not entry:
                         continue
                     video_id = entry.get("id")
@@ -83,8 +84,8 @@ def search_youtube(query: str, max_results: int = 5) -> list[dict]:
                         continue
                     results.append({
                         "id": video_id,
-                        "title": entry.get("title", "Bilinmeyen Şarkı"),
-                        "channel": entry.get("channel") or entry.get("uploader", "YouTube"),
+                        "title": entry.get("title") or "Bilinmeyen Şarkı",
+                        "channel": entry.get("channel") or entry.get("uploader") or "YouTube",
                         "url": f"https://www.youtube.com/watch?v={video_id}",
                         "thumbnail": f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg",
                     })
@@ -107,9 +108,9 @@ def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
     cookie_candidates: list[str | None] = list(cookie_pool) if cookie_pool else [None]
 
     format_candidates: list[str | None] = [
-        None,
-        "best",
         "bestaudio/best",
+        "best",
+        None,
     ]
 
     client_attempts: list[list[str] | None] = [
@@ -136,7 +137,8 @@ def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
                         "postprocessors": [
                             {
                                 "key": "FFmpegExtractAudio",
-                                "preferredcodec": "wav",
+                                "preferredcodec": "mp3",
+                                "preferredquality": "128",
                             }
                         ],
                     }
@@ -147,12 +149,14 @@ def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
 
                     try:
                         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                            info = ydl.extract_info(url, download=True)
+                            info = ydl.extract_info(url, download=True) or {}
                             video_id = info.get("id")
-                            title = info.get("title", video_id)
-                            wav_path = os.path.join(output_dir, f"{video_id}.wav")
-                            if os.path.exists(wav_path):
-                                return wav_path, title
+                            if not video_id:
+                                continue
+                            title = info.get("title") or video_id
+                            mp3_path = os.path.join(output_dir, f"{video_id}.mp3")
+                            if os.path.exists(mp3_path) and os.path.getsize(mp3_path) > 0:
+                                return mp3_path, title
                     except Exception as exc:
                         last_error = exc
                         continue

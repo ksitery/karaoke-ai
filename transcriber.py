@@ -6,6 +6,23 @@ from google import genai
 from google.genai import types
 import syncedlyrics
 
+_WHISPER_MODELS: dict[str, WhisperModel] = {}
+
+
+def _get_whisper_model(model_size: str) -> WhisperModel:
+    normalized = (model_size or "base").strip().lower()
+    if normalized not in ("tiny", "base", "small", "medium"):
+        normalized = "base"
+    if normalized not in _WHISPER_MODELS:
+        _WHISPER_MODELS[normalized] = WhisperModel(
+            normalized,
+            device="cpu",
+            compute_type="int8",
+            cpu_threads=1,
+            num_workers=1,
+        )
+    return _WHISPER_MODELS[normalized]
+
 
 def clean_song_title(raw_title: str) -> str:
     """
@@ -74,7 +91,7 @@ def detect_first_vocal_onset(vocals_path: str) -> float | None:
     Ayrıştırılmış vokal kanalındaki ilk gerçek insan sesi başlangıcını (saniye) bulur.
     """
     try:
-        model = WhisperModel("tiny", device="cpu", compute_type="int8")
+        model = _get_whisper_model("tiny")
         segments, _ = model.transcribe(
             vocals_path,
             vad_filter=True,
@@ -150,7 +167,7 @@ def extract_word_timestamps(vocals_path: str, model_size: str = "base") -> list[
     """
     Saf vokal dosyasından kelime bazlı zaman damgalarını Faster-Whisper ile çıkarır.
     """
-    model = WhisperModel(model_size, device="cpu", compute_type="int8")
+    model = _get_whisper_model(model_size)
     segments, _ = model.transcribe(
         vocals_path,
         word_timestamps=True,

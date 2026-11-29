@@ -1,3 +1,4 @@
+import gc
 import json
 import os
 import re
@@ -6,27 +7,10 @@ from google import genai
 from google.genai import types
 import syncedlyrics
 
-_WHISPER_MODELS: dict[str, WhisperModel] = {}
-
-
-def _get_whisper_model(model_size: str) -> WhisperModel:
-    normalized = (model_size or "base").strip().lower()
-    if normalized not in ("tiny", "base", "small", "medium"):
-        normalized = "base"
-    if normalized not in _WHISPER_MODELS:
-        _WHISPER_MODELS[normalized] = WhisperModel(
-            normalized,
-            device="cpu",
-            compute_type="int8",
-            cpu_threads=1,
-            num_workers=1,
-        )
-    return _WHISPER_MODELS[normalized]
-
 
 def clean_song_title(raw_title: str) -> str:
     """
-    YouTube video başlığındaki (Official Video, Lyrics, 4K vb.) parantezleri
+    Şarkı başlığındaki (Official Video, Lyrics, 4K vb.) parantezleri
     temizleyerek orijinal şarkı sözü veritabanında tam eşleşme sağlar.
     """
     cleaned = re.sub(r"\(.*?\)|\[.*?\]|【.*?】", "", raw_title)
@@ -90,8 +74,15 @@ def detect_first_vocal_onset(vocals_path: str) -> float | None:
     """
     Ayrıştırılmış vokal kanalındaki ilk gerçek insan sesi başlangıcını (saniye) bulur.
     """
+    model = None
     try:
-        model = _get_whisper_model("tiny")
+        model = WhisperModel(
+            "tiny",
+            device="cpu",
+            compute_type="int8",
+            cpu_threads=1,
+            num_workers=1,
+        )
         segments, _ = model.transcribe(
             vocals_path,
             vad_filter=True,
@@ -102,6 +93,10 @@ def detect_first_vocal_onset(vocals_path: str) -> float | None:
                 return round(float(seg.start), 2)
     except Exception:
         return None
+    finally:
+        if model is not None:
+            del model
+        gc.collect()
     return None
 
 
@@ -165,34 +160,52 @@ def fetch_official_synced_lyrics(title: str, vocals_path: str = "") -> list[dict
 
 def extract_word_timestamps(vocals_path: str, model_size: str = "base") -> list[dict]:
     """
-    Saf vokal dosyasından kelime bazlı zaman damgalarını Faster-Whisper ile çıkarır.
+    Saf vokal dosyasından kelime bazlı zaman damgalarını Faster-Whisper ile çıkarır
+    ve işlem sonunda modeli bellekten temizler.
     """
-    model = _get_whisper_model(model_size)
-    segments, _ = model.transcribe(
-        vocals_path,
-        word_timestamps=True,
-        vad_filter=True,
-        vad_parameters=dict(min_silence_duration_ms=400),
-    )
+    normalized = (model_size or "base").strip().lower()
+    if normalized not in ("tiny", "base", "small", "medium"):
+        normalized = "base"
 
+    model = None
     lines = []
-    for seg in segments:
-        words = []
-        if seg.words:
-            for w in seg.words:
-                words.append({
-                    "word": w.word.strip(),
-                    "start": round(w.start, 2),
-                    "end": round(w.end, 2),
+    try:
+        model = WhisperModel(
+            normalized,
+            device="cpu",
+            compute_type="int8",
+            cpu_threads=1,
+            num_workers=1,
+        )
+        segments, _ = model.transcribe(
+            vocals_path,
+            word_timestamps=True,
+            vad_filter=True,
+            vad_parameters=dict(min_silence_duration_ms=400),
+        )
+
+        for seg in segments:
+            words = []
+            if seg.words:
+                for w in seg.words:
+                    words.append({
+                        "word": w.word.strip(),
+                        "start": round(w.start, 2),
+                        "end": round(w.end, 2),
+                    })
+            line_text = seg.text.strip()
+            if line_text:
+                lines.append({
+                    "start": round(seg.start, 2),
+                    "end": round(seg.end, 2),
+                    "text": line_text,
+                    "words": words,
                 })
-        line_text = seg.text.strip()
-        if line_text:
-            lines.append({
-                "start": round(seg.start, 2),
-                "end": round(seg.end, 2),
-                "text": line_text,
-                "words": words,
-            })
+    finally:
+        if model is not None:
+            del model
+        gc.collect()
+
     return lines
 
 

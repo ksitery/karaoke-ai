@@ -506,6 +506,23 @@
             localStorage.setItem('gemini_key', e.target.value);
         });
 
+        async function parseApiResponse(res) {
+            const rawText = await res.text();
+            let data = null;
+            try {
+                data = JSON.parse(rawText);
+            } catch (_) {
+                if (rawText.trim().startsWith('<')) {
+                    throw new Error('Sunucu şu an yeniden başlatılıyor veya yanıt veremiyor. Lütfen 15-20 saniye bekleyip tekrar deneyin.');
+                }
+                throw new Error(rawText || `Sunucu yanıt hatası (${res.status})`);
+            }
+            if (!res.ok) {
+                throw new Error(data.detail || `İstek başarısız oldu (${res.status})`);
+            }
+            return data;
+        }
+
         function updateAdminUIState() {
             const editBtn = document.getElementById('editLyricsAdminBtn');
             const navBtn = document.getElementById('navAdminBtn');
@@ -566,7 +583,7 @@
                         lyrics: shiftedLyrics
                     })
                 });
-                if (!res.ok) throw new Error('Kaydedilemedi');
+                await parseApiResponse(res);
 
                 currentLyrics = shiftedLyrics;
                 currentSongData.lyrics = shiftedLyrics;
@@ -610,7 +627,7 @@
                 });
                 if (!res.ok) return false;
 
-                const data = await res.json();
+                const data = await parseApiResponse(res);
                 document.getElementById('adminLoginBox').classList.add('hidden');
                 document.getElementById('adminContentBox').classList.remove('hidden');
 
@@ -761,7 +778,7 @@
                         lyrics: updatedLyrics
                     })
                 });
-                if (!res.ok) throw new Error('Kaydedilemedi');
+                await parseApiResponse(res);
 
                 currentLyrics = updatedLyrics;
                 currentSongData.lyrics = updatedLyrics;
@@ -797,7 +814,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ category, sender, message })
                 });
-                if (!res.ok) throw new Error('Gönderilemedi');
+                await parseApiResponse(res);
                 messageInput.value = '';
                 statusEl.innerText = '✅ Teşekkürler! Mesajınız başarıyla kaydedildi.';
                 statusEl.classList.remove('hidden');
@@ -846,7 +863,7 @@
         async function fetchReadySongs() {
             try {
                 const res = await fetch('/api/ready-songs');
-                const data = await res.json();
+                const data = await parseApiResponse(res);
                 readySongsCache = data.songs || [];
                 const section = document.getElementById('readySongsSection');
 
@@ -902,8 +919,7 @@
 
             try {
                 const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.detail || 'Arama hatası');
+                const data = await parseApiResponse(res);
 
                 resultsDiv.innerHTML = '';
                 if (!data.results || data.results.length === 0) {
@@ -942,8 +958,7 @@
             const interval = setInterval(async () => {
                 try {
                     const res = await fetch(`/api/status/${jobId}`);
-                    const data = await res.json();
-                    if (!res.ok) throw new Error(data.detail || 'Durum alınamadı');
+                    const data = await parseApiResponse(res);
 
                     loaderTitle.innerText = data.step || 'İşleniyor...';
 
@@ -984,8 +999,7 @@
 
             try {
                 const res = await fetch('/api/process-youtube', { method: 'POST', body: formData });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.detail || 'Başlatılamadı');
+                const data = await parseApiResponse(res);
                 pollJobStatus(data.job_id);
             } catch (err) {
                 isProcessing = false;
@@ -1014,8 +1028,7 @@
 
             try {
                 const res = await fetch('/api/process-upload', { method: 'POST', body: formData });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.detail || 'Dosya işlenemedi');
+                const data = await parseApiResponse(res);
                 pollJobStatus(data.job_id);
             } catch (err) {
                 isProcessing = false;

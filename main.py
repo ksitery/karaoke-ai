@@ -377,6 +377,9 @@ async def api_process_upload(
     gemini_key: str = Form(""),
     whisper_size: str = Form("base"),
 ):
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Geçerli bir ses dosyası seçilmedi.")
+
     effective_key = resolve_gemini_api_key(gemini_key)
     safe_name = os.path.basename(file.filename)
     save_path = os.path.join("uploads", safe_name)

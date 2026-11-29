@@ -339,7 +339,7 @@ async def api_search(q: str):
     if not q or not q.strip():
         raise HTTPException(status_code=400, detail="Arama sorgusu boş olamaz.")
     try:
-        results = search_open_tracks(q.strip(), max_results=6)
+        results = search_open_tracks(q.strip(), limit=6)
         return {"results": results}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Katalog arama hatası: {str(e)}")

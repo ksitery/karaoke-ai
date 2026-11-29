@@ -5,8 +5,10 @@ import queue
 import re
 import shutil
 import threading
+import urllib.parse
+import urllib.request
 import uuid
-from fastapi import BackgroundTasks, Body, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import Body, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -17,7 +19,6 @@ from transcriber import (
     fetch_official_synced_lyrics,
     refine_lyrics_with_gemini,
 )
-from youtube_fetcher import download_audio, search_youtube
 
 app = FastAPI(title="AI Karaoke Stüdyosu API")
 
@@ -37,13 +38,10 @@ MODEL_FOLDER = "mdx"
 FEEDBACK_FILE = "feedback_list.json"
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "Satrysmash13,")
 DEFAULT_GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+JAMENDO_CLIENT_ID = os.getenv("JAMENDO_CLIENT_ID", "56d30c95").strip()
 
 
 def resolve_gemini_api_key(user_key: str | None) -> str:
-    """
-    Kullanıcı kendi Gemini API anahtarını girerse onu kullanır;
-    boş bırakırsa sunucudaki GEMINI_API_KEY ortam değişkenine düşer.
-    """
     cleaned_user_key = (user_key or "").strip()
     if cleaned_user_key:
         return cleaned_user_key
@@ -55,9 +53,78 @@ def verify_admin(x_admin_password: str | None):
         raise HTTPException(status_code=401, detail="Hatalı yönetici şifresi.")
 
 
-def extract_video_id(url: str) -> str | None:
-    match = re.search(r"(?:v=|youtu\.be/|shorts/)([A-Za-z0-9_-]{11})", url)
-    return match.group(1) if match else None
+def is_youtube_url(url: str) -> bool:
+    return bool(re.search(r"(?:youtube\.com|youtu\.be|music\.youtube\.com)", url.strip(), re.I))
+
+
+def search_open_tracks(query: str, limit: int = 6) -> list[dict]:
+    """
+    Bulut IP engeline takilmadan tarayicida sarki aramak icin
+    Jamendo acik muzik katalogunu sorgular.
+    """
+    params = urllib.parse.urlencode({
+        "client_id": JAMENDO_CLIENT_ID,
+        "format": "json",
+        "limit": limit,
+        "search": query,
+        "audioformat": "mp32",
+        "include": "musicinfo",
+    })
+    api_url = f"https://api.jamendo.com/v3.0/tracks/?{params}"
+    req = urllib.request.Request(api_url, headers={"User-Agent": "AI-Karaoke-Studio/1.0"})
+
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+
+    tracks = payload.get("results", [])
+    results: list[dict] = []
+    for item in tracks:
+        audio_url = item.get("audio") or item.get("audiodownload") or ""
+        if not audio_url:
+            continue
+        track_id = str(item.get("id") or uuid.uuid4().hex[:8])
+        title = item.get("name") or "Bilinmeyen Şarkı"
+        artist = item.get("artist_name") or "Açık Katalog"
+        thumb = item.get("image") or item.get("album_image") or ""
+        results.append({
+            "id": track_id,
+            "title": f"{artist} - {title}",
+            "channel": f"Jamendo Açık Arşiv • {artist}",
+            "url": audio_url,
+            "thumbnail": thumb,
+        })
+
+    return results
+
+
+def download_direct_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
+    """
+    Dogrudan ses dosyasina giden HTTP/HTTPS baglantisini indirir.
+    """
+    parsed = urllib.parse.urlparse(url.strip())
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError("Geçersiz ses bağlantısı.")
+    if is_youtube_url(url):
+        raise RuntimeError(
+            "YouTube bağlantıları sunucu IP engeli nedeniyle indirilemiyor. "
+            "Lütfen 'Dosya Yükle (MP3 / WAV)' sekmesini veya 'Hazır Karaoke Şarkıları' listesini kullanın."
+        )
+
+    os.makedirs(output_dir, exist_ok=True)
+    ext = os.path.splitext(parsed.path)[1].lower()
+    if ext not in (".mp3", ".wav", ".m4a", ".ogg"):
+        ext = ".mp3"
+
+    file_id = uuid.uuid4().hex[:10]
+    out_path = os.path.join(output_dir, f"{file_id}{ext}")
+
+    req = urllib.request.Request(url.strip(), headers={"User-Agent": "AI-Karaoke-Studio/1.0"})
+    with urllib.request.urlopen(req, timeout=30) as resp, open(out_path, "wb") as f:
+        shutil.copyfileobj(resp, f)
+
+    clean_name = urllib.parse.unquote(os.path.basename(parsed.path)) or f"parca_{file_id}{ext}"
+    title = os.path.splitext(clean_name)[0]
+    return out_path, title
 
 
 def get_cached_result(track_id: str) -> dict | None:
@@ -80,10 +147,6 @@ def get_cached_result(track_id: str) -> dict | None:
 
 
 def find_cached_by_title(title: str) -> dict | None:
-    """
-    Aynı şarkı farklı bir YouTube linkiyle istense bile başlık eşleşiyorsa
-    mevcut önbellekten döndürerek sunucu yükünü sıfırlar.
-    """
     base_dir = os.path.join("separated", MODEL_FOLDER)
     if not os.path.exists(base_dir):
         return None
@@ -118,21 +181,16 @@ def get_best_lyrics(vocals_path: str, title: str, gemini_key: str, whisper_size:
     return refine_lyrics_with_gemini(raw_lyrics, title, effective_key)
 
 
-def execute_youtube_job(job_id: str, url: str, gemini_key: str, whisper_size: str):
+def execute_url_job(job_id: str, url: str, title_hint: str, gemini_key: str, whisper_size: str):
     try:
         effective_key = resolve_gemini_api_key(gemini_key)
-        video_id = extract_video_id(url)
-        if video_id:
-            cached = get_cached_result(video_id)
-            if cached:
-                JOBS[job_id] = {"status": "completed", "step": "Önbellekten anında yüklendi!", "result": cached}
-                return
 
-        JOBS[job_id]["step"] = "1/3 📥 Şarkı indiriliyor..."
-        mp3_path, title = download_audio(url)
-        track_id = os.path.splitext(os.path.basename(mp3_path))[0]
+        JOBS[job_id]["step"] = "1/3 📥 Seçilen parça alınıyor..."
+        audio_path, fetched_title = download_direct_audio(url)
+        final_title = (title_hint or "").strip() or fetched_title
+        track_id = os.path.splitext(os.path.basename(audio_path))[0]
 
-        cached = get_cached_result(track_id) or find_cached_by_title(title)
+        cached = get_cached_result(track_id) or find_cached_by_title(final_title)
         if cached:
             JOBS[job_id] = {"status": "completed", "step": "Hazır arşivden anında yüklendi!", "result": cached}
             return
@@ -141,16 +199,16 @@ def execute_youtube_job(job_id: str, url: str, gemini_key: str, whisper_size: st
             JOBS[job_id]["step"] = msg
 
         JOBS[job_id]["step"] = "2/3 ⚡ AI modeli hazırlanıyor..."
-        vocals_path, inst_path = separate_audio(mp3_path, progress_callback=update_step)
+        vocals_path, inst_path = separate_audio(audio_path, progress_callback=update_step)
 
         JOBS[job_id]["step"] = "3/3 📝 Orijinal sözler ve zamanlamalar eşleştiriliyor..."
-        final_lyrics = get_best_lyrics(vocals_path, title, effective_key, whisper_size)
+        final_lyrics = get_best_lyrics(vocals_path, final_title, effective_key, whisper_size)
 
-        save_cache_meta(track_id, title, final_lyrics)
+        save_cache_meta(track_id, final_title, final_lyrics)
 
         result = {
             "track_id": track_id,
-            "title": title,
+            "title": final_title,
             "vocals_url": "/" + vocals_path.replace("\\", "/"),
             "inst_url": "/" + inst_path.replace("\\", "/"),
             "lyrics": final_lyrics,
@@ -193,16 +251,18 @@ def execute_upload_job(job_id: str, save_path: str, safe_name: str, gemini_key: 
 
 
 def queue_worker_loop():
-    """
-    Ağır AI işlemlerini sırayla çalıştırarak sunucunun bellek taşmasından
-    çökmesini önler ve kaliteyi korur.
-    """
     while True:
         task = JOB_QUEUE.get()
         job_id = task["job_id"]
         try:
-            if task["type"] == "youtube":
-                execute_youtube_job(job_id, task["url"], task["gemini_key"], task["whisper_size"])
+            if task["type"] == "url":
+                execute_url_job(
+                    job_id,
+                    task["url"],
+                    task.get("title", ""),
+                    task["gemini_key"],
+                    task["whisper_size"],
+                )
             elif task["type"] == "upload":
                 execute_upload_job(job_id, task["save_path"], task["safe_name"], task["gemini_key"], task["whisper_size"])
         finally:
@@ -279,32 +339,32 @@ async def api_search(q: str):
     if not q or not q.strip():
         raise HTTPException(status_code=400, detail="Arama sorgusu boş olamaz.")
     try:
-        results = search_youtube(q.strip(), max_results=5)
+        results = search_open_tracks(q.strip(), max_results=6)
         return {"results": results}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"YouTube arama hatası: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Katalog arama hatası: {str(e)}")
 
 
 @app.post("/api/process-youtube")
 async def api_process_youtube(
     url: str = Form(...),
+    title: str = Form(""),
     gemini_key: str = Form(""),
     whisper_size: str = Form("base"),
 ):
-    effective_key = resolve_gemini_api_key(gemini_key)
-    video_id = extract_video_id(url)
-    if video_id:
-        cached = get_cached_result(video_id)
-        if cached:
-            job_id = str(uuid.uuid4())
-            JOBS[job_id] = {"status": "completed", "step": "Önbellekten anında yüklendi!", "result": cached}
-            return {"job_id": job_id}
+    if is_youtube_url(url):
+        raise HTTPException(
+            status_code=400,
+            detail="YouTube sunucu IP engeli nedeniyle desteklenmiyor. 'Dosya Yükle (MP3 / WAV)' sekmesini kullanın veya 'Hazır Karaoke Şarkıları' listesinden seçin.",
+        )
 
+    effective_key = resolve_gemini_api_key(gemini_key)
     job_id = str(uuid.uuid4())
     enqueue_job(job_id, {
         "job_id": job_id,
-        "type": "youtube",
+        "type": "url",
         "url": url,
+        "title": title,
         "gemini_key": effective_key,
         "whisper_size": whisper_size,
     })

@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <!-- Google SEO Etiketleri -->
-    <title>AI Karaoke Stüdyosu | Ücretsiz Şarkıdan Vokal Silme & YouTube Karaoke Yapıcı</title>
-    <meta name="description" content="Herhangi bir YouTube şarkısını veya MP3 dosyasını yapay zeka ile saniyeler içinde karaokeye çevirin. Ücretsiz vokal silme, kelime kelime senkronize şarkı sözleri ve mikrofon kaydı.">
-    <meta name="keywords" content="karaoke yapma, şarkıdan vokal silme, youtube karaoke çevirici, ücretsiz karaoke programı, yapay zeka vokal ayırma, enstrümantal yapma">
+    <title>AI Karaoke Stüdyosu | Ücretsiz Şarkıdan Vokal Silme & Karaoke Yapıcı</title>
+    <meta name="description" content="Herhangi bir şarkıyı katalogdan aratın veya MP3/WAV dosyanızı yükleyin; yapay zeka vokali silsin, sözleri kelime kelime senkronize etsin.">
+    <meta name="keywords" content="karaoke yapma, şarkıdan vokal silme, ücretsiz karaoke programı, yapay zeka vokal ayırma, enstrümantal yapma">
     <meta name="robots" content="index, follow">
     
     <meta property="og:title" content="AI Karaoke Stüdyosu - Yapay Zeka ile Ücretsiz Karaoke Yap">
-    <meta property="og:description" content="YouTube'dan şarkı ara veya dosya yükle; yapay zeka vokali silip sözleri milisaniyelik senkronize etsin.">
+    <meta property="og:description" content="Katalogdan şarkı ara veya dosya yükle; yapay zeka vokali silip sözleri milisaniyelik senkronize etsin.">
     <meta property="og:type" content="website">
 
     <script type="application/ld+json">
@@ -268,14 +268,14 @@
                 Her Şarkıyı Saniyeler İçinde <span class="bg-gradient-to-r from-sky-400 via-indigo-400 to-amber-300 bg-clip-text text-transparent">Karaokeye Çevir</span>
             </h1>
             <p class="text-slate-400 text-sm sm:text-base">
-                YouTube'dan şarkı arayın veya ses dosyanızı yükleyin. Yapay zeka vokali stüdyo kalitesinde silsin, sözleri kelime kelime senkronize etsin.
+                Açık katalogdan şarkı arayın veya ses dosyanızı yükleyin. Yapay zeka vokali stüdyo kalitesinde silsin, sözleri kelime kelime senkronize etsin.
             </p>
         </header>
 
         <section class="glass rounded-3xl p-5 sm:p-7 mb-8 shadow-2xl">
             <div class="flex gap-2 mb-6 border-b border-white/10 pb-4">
                 <button id="tabYtBtn" onclick="switchTab('yt')" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-slate-950 transition">
-                    🔍 YouTube'dan Ara
+                    🔍 Katalogda Ara
                 </button>
                 <button id="tabFileBtn" onclick="switchTab('file')" class="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-300 hover:bg-white/10 transition">
                     📁 Dosya Yükle (MP3 / WAV)
@@ -284,7 +284,7 @@
 
             <div id="ytTab">
                 <div class="flex flex-col sm:flex-row gap-3">
-                    <input type="text" id="searchInput" onkeydown="if(event.key==='Enter') searchSongs()" placeholder="Şarkı veya sanatçı adı yazın (Örn: Tarkan Kuzu Kuzu, Sezen Aksu)..." class="flex-1 bg-slate-900/90 border border-white/15 rounded-2xl px-5 py-3.5 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 transition">
+                    <input type="text" id="searchInput" onkeydown="if(event.key==='Enter') searchSongs()" placeholder="Şarkı veya sanatçı adı yazın (Örn: acoustic, jazz, piano, rock)..." class="flex-1 bg-slate-900/90 border border-white/15 rounded-2xl px-5 py-3.5 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 transition">
                     <button onclick="searchSongs()" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold px-8 py-3.5 rounded-2xl shadow-lg shadow-sky-500/25 transition cursor-pointer">
                         Şarkı Ara
                     </button>
@@ -310,7 +310,6 @@
                 <div class="inline-block w-10 h-10 border-4 border-sky-400 border-t-transparent rounded-full animate-spin mb-3"></div>
                 <h3 id="loaderTitle" class="font-bold text-lg text-white">İşlem Başlatılıyor...</h3>
                 <p id="loaderDesc" class="text-sm text-sky-300 mt-1">Lütfen bekleyin, yapay zeka adımları canlı olarak takip ediliyor.</p>
-                <!-- Reklam / Sponsor & Destek Alanı (Google AdSense veya Shopier bağlantısı için hazır alan) -->
                 <div id="monetizationBanner" class="mt-4 pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-center gap-2 text-xs text-slate-300">
                     <span>⚡ Sunucuları ücretsiz tutmamıza destek olmak veya özel stüdyo altyapı paketi almak ister misiniz?</span>
                     <button onclick="scrollToFeedback()" class="text-amber-300 hover:text-amber-200 font-bold underline">Özel İstek & Destek →</button>
@@ -899,7 +898,7 @@
             const q = document.getElementById('searchInput').value.trim();
             if (!q) return;
             const resultsDiv = document.getElementById('searchResults');
-            resultsDiv.innerHTML = '<div class="text-center text-sky-300 py-4 animate-pulse">YouTube sonuçları getiriliyor...</div>';
+            resultsDiv.innerHTML = '<div class="text-center text-sky-300 py-4 animate-pulse">Açık müzik kataloğu aranıyor...</div>';
 
             try {
                 const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
@@ -907,18 +906,26 @@
                 if (!res.ok) throw new Error(data.detail || 'Arama hatası');
 
                 resultsDiv.innerHTML = '';
+                if (!data.results || data.results.length === 0) {
+                    resultsDiv.innerHTML = '<div class="text-slate-400 text-sm text-center py-3">Sonuç bulunamadı. Başka bir anahtar kelime deneyin veya Dosya Yükle sekmesini kullanın.</div>';
+                    return;
+                }
                 data.results.forEach(item => {
                     const card = document.createElement('div');
                     card.className = 'bg-slate-900/70 hover:bg-slate-900 border border-white/10 rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-4 transition';
+                    const safeTitle = (item.title || '').replace(/'/g, "\\'");
+                    const thumbBlock = item.thumbnail
+                        ? `<img src="${item.thumbnail}" alt="${item.title}" class="w-20 h-16 object-cover rounded-xl shadow shrink-0">`
+                        : `<div class="w-20 h-16 rounded-xl bg-sky-500/20 flex items-center justify-center text-2xl shrink-0">🎵</div>`;
                     card.innerHTML = `
                         <div class="flex items-center gap-4 w-full sm:w-auto">
-                            <img src="${item.thumbnail}" alt="${item.title}" class="w-24 h-16 object-cover rounded-xl shadow">
+                            ${thumbBlock}
                             <div class="min-w-0">
                                 <h3 class="font-bold text-white text-sm sm:text-base truncate max-w-md">${item.title}</h3>
                                 <p class="text-xs text-slate-400">${item.channel}</p>
                             </div>
                         </div>
-                        <button onclick="processYoutube('${item.url}')" class="w-full sm:w-auto bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 border border-sky-500/40 font-bold px-5 py-2.5 rounded-xl text-sm transition cursor-pointer shrink-0">
+                        <button onclick="processYoutube('${item.url}', '${safeTitle}')" class="w-full sm:w-auto bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 border border-sky-500/40 font-bold px-5 py-2.5 rounded-xl text-sm transition cursor-pointer shrink-0">
                             🎤 Karaoke Yap
                         </button>
                     `;
@@ -961,7 +968,7 @@
             }, 2500);
         }
 
-        async function processYoutube(url) {
+        async function processYoutube(url, title = '') {
             if (isProcessing) return;
             isProcessing = true;
             const loader = document.getElementById('loaderBox');
@@ -971,6 +978,7 @@
 
             const formData = new FormData();
             formData.append('url', url);
+            formData.append('title', title);
             formData.append('gemini_key', document.getElementById('geminiKey').value);
             formData.append('whisper_size', document.getElementById('whisperSize').value);
 

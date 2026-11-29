@@ -23,6 +23,24 @@ def clean_song_title(raw_title: str) -> str:
     return cleaned if cleaned else raw_title
 
 
+def _normalize_tr(text: str) -> str:
+    tr_map = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
+    return re.sub(r"[^a-z0-9\s]", " ", text.translate(tr_map).lower()).strip()
+
+
+def _is_plausible_match(query: str, lyrics_text: str) -> bool:
+    """
+    Donen soz metninin sorgudaki ana kelimelerle en azindan bir kisim
+    uyusup uyusmadigini kontrol eder; alakasiz sarki sozlerini elemeye yarar.
+    """
+    q_tokens = [t for t in _normalize_tr(query).split() if len(t) >= 3]
+    if not q_tokens:
+        return True
+    sample_norm = _normalize_tr(lyrics_text[:600])
+    matched = sum(1 for tok in q_tokens if tok in sample_norm)
+    return matched >= 1
+
+
 def parse_lrc_to_lines(lrc_text: str) -> list[dict]:
     """
     Zaman damgali LRC formatini ([mm:ss.xx] Soz) satir ve kelime bazli
@@ -72,13 +90,13 @@ def parse_lrc_to_lines(lrc_text: str) -> list[dict]:
 
 def _plain_lyrics_to_lines(plain_text: str) -> list[dict]:
     """
-    Zaman damgasi olmayan duz sarki sozlerini satir satir zaman çizelgesine cevirir.
+    Zaman damgasi olmayan duz sarki sozlerini satir satir zaman cizelgesine cevirir.
     """
     lines: list[dict] = []
     cursor = 0.0
     for raw_line in plain_text.splitlines():
         text = raw_line.strip()
-        if not text or text.startswith("[") and text.endswith("]"):
+        if not text or (text.startswith("[") and text.endswith("]")):
             continue
         duration = max(2.5, min(6.0, round(len(text.split()) * 0.45, 2)))
         start = round(cursor, 2)
@@ -105,12 +123,12 @@ def _plain_lyrics_to_lines(plain_text: str) -> list[dict]:
 
 def fetch_official_synced_lyrics(title: str, vocals_path: str = "") -> list[dict] | None:
     """
-    Once zaman damgali resmi sarki sozlerini arar; bulunamazsa duz sozlere duser.
+    Sarki adina uygun zaman damgali sozleri arar; alakasiz eslesmeleri ayiklar.
     """
     clean_query = clean_song_title(title)
     try:
         lrc_data = syncedlyrics.search(clean_query, synced_only=True)
-        if lrc_data:
+        if lrc_data and _is_plausible_match(clean_query, lrc_data):
             parsed = parse_lrc_to_lines(lrc_data)
             if len(parsed) >= 3:
                 return parsed
@@ -119,7 +137,7 @@ def fetch_official_synced_lyrics(title: str, vocals_path: str = "") -> list[dict
 
     try:
         plain_data = syncedlyrics.search(clean_query, synced_only=False)
-        if plain_data:
+        if plain_data and _is_plausible_match(clean_query, plain_data):
             parsed_plain = _plain_lyrics_to_lines(plain_data)
             if len(parsed_plain) >= 3:
                 return parsed_plain

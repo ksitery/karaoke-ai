@@ -7,8 +7,7 @@ import torch
 
 def separate_audio(input_path: str, output_dir: str = "separated", progress_callback=None) -> tuple[str, str]:
     """
-    Demucs işlemini canlı ilerleme yüzdesini okuyarak çalıştırır;
-    böylece model indirme veya ayrıştırma aşaması anlık olarak takip edilir.
+    Demucs işlemini düşük bellek tüketimi ve canlı ilerleme takibiyle çalıştırır.
     """
     os.makedirs(output_dir, exist_ok=True)
     track_name = os.path.splitext(os.path.basename(input_path))[0]
@@ -35,12 +34,20 @@ def separate_audio(input_path: str, output_dir: str = "separated", progress_call
         "--two-stems=vocals",
         "--shifts",
         "0",
+        "--segment",
+        "7",
         "--mp3",
-        "--mp3-bitrate=192",
+        "--mp3-bitrate=128",
         "-o",
         output_dir,
         input_path,
     ]
+
+    env = os.environ.copy()
+    env.setdefault("OMP_NUM_THREADS", "1")
+    env.setdefault("MKL_NUM_THREADS", "1")
+    env.setdefault("OPENBLAS_NUM_THREADS", "1")
+    env.setdefault("TORCH_NUM_THREADS", "1")
 
     process = subprocess.Popen(
         cmd,
@@ -48,6 +55,7 @@ def separate_audio(input_path: str, output_dir: str = "separated", progress_call
         stderr=subprocess.STDOUT,
         text=True,
         bufsize=1,
+        env=env,
     )
 
     last_lines = []

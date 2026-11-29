@@ -195,23 +195,23 @@ def execute_url_job(job_id: str, url: str, title_hint: str, gemini_key: str, whi
     try:
         effective_key = resolve_gemini_api_key(gemini_key)
 
-        JOBS[job_id]["step"] = "1/3 📥 Seçilen parça alınıyor..."
+        JOBS[job_id]["step"] = "1/3 Secilen parca aliniyor..."
         audio_path, fetched_title = download_direct_audio(url)
         final_title = (title_hint or "").strip() or fetched_title
         track_id = os.path.splitext(os.path.basename(audio_path))[0]
 
         cached = get_cached_result(track_id) or find_cached_by_title(final_title)
         if cached:
-            JOBS[job_id] = {"status": "completed", "step": "Hazır arşivden anında yüklendi!", "result": cached}
+            JOBS[job_id] = {"status": "completed", "step": "Hazir arsivden aninda yuklendi!", "result": cached}
             return
 
         def update_step(msg: str):
             JOBS[job_id]["step"] = msg
 
-        JOBS[job_id]["step"] = "2/3 ⚡ Vokal ayrıştırılıyor..."
+        JOBS[job_id]["step"] = "2/3 Ses kanallari hazirlaniyor..."
         vocals_path, inst_path = separate_audio(audio_path, progress_callback=update_step)
 
-        JOBS[job_id]["step"] = "3/3 📝 Orijinal sözler ve zamanlamalar eşleştiriliyor..."
+        JOBS[job_id]["step"] = "3/3 Sarkı sozleri eslestiriliyor..."
         final_lyrics = get_best_lyrics(vocals_path, final_title, effective_key, whisper_size)
 
         save_cache_meta(track_id, final_title, final_lyrics)
@@ -236,16 +236,16 @@ def execute_upload_job(job_id: str, save_path: str, safe_name: str, gemini_key: 
         track_id = os.path.splitext(safe_name)[0]
         cached = get_cached_result(track_id)
         if cached:
-            JOBS[job_id] = {"status": "completed", "step": "Önbellekten anında yüklendi!", "result": cached}
+            JOBS[job_id] = {"status": "completed", "step": "Onbellekten aninda yuklendi!", "result": cached}
             return
 
         def update_step(msg: str):
             JOBS[job_id]["step"] = msg
 
-        JOBS[job_id]["step"] = "1/2 ⚡ Vokal ayrıştırılıyor..."
+        JOBS[job_id]["step"] = "1/2 Ses kanallari hazirlaniyor..."
         vocals_path, inst_path = separate_audio(save_path, progress_callback=update_step)
 
-        JOBS[job_id]["step"] = "2/2 📝 Orijinal sözler ve zamanlamalar eşleştiriliyor..."
+        JOBS[job_id]["step"] = "2/2 Sarkı sozleri eslestiriliyor..."
         final_lyrics = get_best_lyrics(vocals_path, safe_name, effective_key, whisper_size)
 
         save_cache_meta(track_id, safe_name, final_lyrics)

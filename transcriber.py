@@ -1,8 +1,5 @@
-import gc
 import json
-import os
 import re
-from faster_whisper import WhisperModel
 from google import genai
 from google.genai import types
 import syncedlyrics
@@ -10,8 +7,8 @@ import syncedlyrics
 
 def clean_song_title(raw_title: str) -> str:
     """
-    Şarkı başlığındaki (Official Video, Lyrics, 4K vb.) parantezleri
-    temizleyerek orijinal şarkı sözü veritabanında tam eşleşme sağlar.
+    Sarki basligindaki (Official Video, Lyrics, 4K vb.) parantezleri
+    temizleyerek orijinal sarki sozu veritabaninda eslesme saglar.
     """
     cleaned = re.sub(r"\(.*?\)|\[.*?\]|【.*?】", "", raw_title)
     cleaned = re.sub(
@@ -25,8 +22,8 @@ def clean_song_title(raw_title: str) -> str:
 
 def parse_lrc_to_lines(lrc_text: str) -> list[dict]:
     """
-    Zaman damgalı LRC formatını ([mm:ss.xx] Söz) satır ve kelime bazlı
-    karaoke zaman çizelgesine dönüştürür.
+    Zaman damgali LRC formatini ([mm:ss.xx] Soz) satir ve kelime bazli
+    karaoke zaman cizelgesine donusturur.
     """
     pattern = re.compile(r"\[(\d+):(\d+(?:\.\d+)?)\](.*)")
     raw_entries = []
@@ -72,8 +69,7 @@ def parse_lrc_to_lines(lrc_text: str) -> list[dict]:
 
 def fetch_official_synced_lyrics(title: str, vocals_path: str = "") -> list[dict] | None:
     """
-    LRCLIB ve Musixmatch veritabanlarından resmi zaman damgalı şarkı sözlerini çeker.
-    Ek Whisper başlangıç taramasını atlayarak hız ve bellek tasarrufu sağlar.
+    LRCLIB ve Musixmatch veritabanlarindan resmi zaman damgali sarki sozlerini ceker.
     """
     clean_query = clean_song_title(title)
     try:
@@ -89,58 +85,14 @@ def fetch_official_synced_lyrics(title: str, vocals_path: str = "") -> list[dict
 
 def extract_word_timestamps(vocals_path: str, model_size: str = "base") -> list[dict]:
     """
-    Saf vokal dosyasından kelime bazlı zaman damgalarını Faster-Whisper ile çıkarır
-    ve işlem sonunda modeli bellekten temizler.
+    Dusuk bellekli modda agir yerel model yuklemeden bos liste dondurur.
     """
-    normalized = (model_size or "base").strip().lower()
-    if normalized not in ("tiny", "base", "small", "medium"):
-        normalized = "base"
-
-    model = None
-    lines = []
-    try:
-        model = WhisperModel(
-            normalized,
-            device="cpu",
-            compute_type="int8",
-            cpu_threads=1,
-            num_workers=1,
-        )
-        segments, _ = model.transcribe(
-            vocals_path,
-            word_timestamps=True,
-            vad_filter=True,
-            vad_parameters=dict(min_silence_duration_ms=400),
-        )
-
-        for seg in segments:
-            words = []
-            if seg.words:
-                for w in seg.words:
-                    words.append({
-                        "word": w.word.strip(),
-                        "start": round(w.start, 2),
-                        "end": round(w.end, 2),
-                    })
-            line_text = seg.text.strip()
-            if line_text:
-                lines.append({
-                    "start": round(seg.start, 2),
-                    "end": round(seg.end, 2),
-                    "text": line_text,
-                    "words": words,
-                })
-    finally:
-        if model is not None:
-            del model
-        gc.collect()
-
-    return lines
+    return []
 
 
 def refine_lyrics_with_gemini(lines: list[dict], song_title: str, api_key: str) -> list[dict]:
     """
-    Gemini ile sadece yazım hatalarını düzeltir; zaman damgalarını korur.
+    Gemini ile sadece yazim hatalarini duzeltir; zaman damgalarini korur.
     """
     if not api_key or not lines:
         return lines
@@ -150,9 +102,9 @@ def refine_lyrics_with_gemini(lines: list[dict], song_title: str, api_key: str) 
         compact_lines = [{"id": i, "text": line["text"]} for i, line in enumerate(lines)]
 
         prompt = (
-            f"Sen profesyonel bir müzik ve şarkı sözü editörüsün. Şarkı adı: '{song_title}'. "
-            "Aşağıdaki JSON dizisindeki şarkı sözlerini orijinal şarkı sözlerine göre düzelt. "
-            "Sadece yanlış yazılan veya eksik duyulan kelimeleri düzelt; 'id' değerlerini ve satır sayısını kesinlikle değiştirme.\n\n"
+            f"Sen profesyonel bir muzik ve sarki sozu editorusun. Sarki adi: '{song_title}'. "
+            "Asagidaki JSON dizisindeki sarki sozlerini orijinal sarki sozlerine gore duzelt. "
+            "Sadece yanlis yazilan veya eksik duyulan kelimeleri duzelt; 'id' degerlerini ve satir sayisini kesinlikle degistirme.\n\n"
             f"{json.dumps(compact_lines, ensure_ascii=False)}"
         )
 

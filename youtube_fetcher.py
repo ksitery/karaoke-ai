@@ -4,11 +4,6 @@ import yt_dlp
 
 
 def _parse_cookie_pool() -> list[str]:
-    """
-    YTDLP_COOKIES_LIST (||| ile ayrilmis birden fazla Netscape cookie blogu) veya
-    YTDLP_COOKIES (tek Netscape cookie blogu) ortam degiskenlerinden
-    denenecek cookie metinleri listesini olusturur.
-    """
     pool: list[str] = []
 
     raw_list = (os.getenv("YTDLP_COOKIES_LIST") or "").strip()
@@ -53,31 +48,13 @@ def _base_ydl_opts(cookie_path: str | None = None) -> dict:
         "quiet": True,
         "no_warnings": True,
         "nocheckcertificate": True,
-        "ignore_no_formats_error": False,
     }
     if cookie_path and os.path.exists(cookie_path):
         opts["cookiefile"] = cookie_path
     return opts
 
 
-def _is_bot_or_auth_error(exc: Exception) -> bool:
-    msg = str(exc).lower()
-    markers = [
-        "sign in to confirm you're not a bot",
-        "confirm you're not a bot",
-        "bot",
-        "login required",
-        "cookies",
-        "429",
-        "too many requests",
-    ]
-    return any(m in msg for m in markers)
-
-
 def search_youtube(query: str, max_results: int = 5) -> list[dict]:
-    """
-    YouTube uzerinde sarki arar; cookie havuzu varsa sirayla dener.
-    """
     cookie_pool = _parse_cookie_pool()
     candidates: list[str | None] = list(cookie_pool) if cookie_pool else [None]
     last_error: Exception | None = None
@@ -125,25 +102,20 @@ def search_youtube(query: str, max_results: int = 5) -> list[dict]:
 
 
 def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
-    """
-    Ses kanalini indirip FFmpeg ile WAV formatina cevirir.
-    Birden fazla cookie kaynagi, esnek format secenegi ve player_client yedegini sirayla dener.
-    """
     os.makedirs(output_dir, exist_ok=True)
     cookie_pool = _parse_cookie_pool()
     cookie_candidates: list[str | None] = list(cookie_pool) if cookie_pool else [None]
 
-    format_candidates: list[str] = [
-        "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best",
-        "bv*+ba/b",
-        "best*/worst",
+    format_candidates: list[str | None] = [
+        None,
+        "best",
+        "bestaudio/best",
     ]
 
     client_attempts: list[list[str] | None] = [
         ["web"],
-        ["mweb"],
         ["tv_embedded"],
-        ["web_safari"],
+        ["mweb"],
         None,
     ]
 
@@ -158,9 +130,8 @@ def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
 
             for clients in client_attempts:
                 for fmt in format_candidates:
-                    ydl_opts = {
+                    ydl_opts: dict = {
                         **_base_ydl_opts(cookie_path),
-                        "format": fmt,
                         "outtmpl": os.path.join(output_dir, "%(id)s.%(ext)s"),
                         "postprocessors": [
                             {
@@ -169,6 +140,8 @@ def download_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
                             }
                         ],
                     }
+                    if fmt:
+                        ydl_opts["format"] = fmt
                     if clients:
                         ydl_opts["extractor_args"] = {"youtube": {"player_client": clients}}
 

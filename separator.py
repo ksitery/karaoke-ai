@@ -22,7 +22,7 @@ def separate_audio(input_path: str, output_dir: str = "separated", progress_call
     os.makedirs(target_dir, exist_ok=True)
 
     if progress_callback:
-        progress_callback("Ses kanallari hazirlaniyor...")
+        progress_callback("Ses kanalları hazırlanıyor...")
 
     ffmpeg_bin = shutil.which("ffmpeg")
     if ffmpeg_bin:

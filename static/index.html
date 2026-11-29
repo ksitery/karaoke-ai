@@ -6,12 +6,12 @@
     
     <!-- Google SEO Etiketleri -->
     <title>AI Karaoke Stüdyosu | Ücretsiz Şarkıdan Vokal Silme & Karaoke Yapıcı</title>
-    <meta name="description" content="Herhangi bir şarkıyı katalogdan aratın veya MP3/WAV dosyanızı yükleyin; yapay zeka vokali silsin, sözleri kelime kelime senkronize etsin.">
+    <meta name="description" content="MP3 veya WAV dosyanızı yükleyin; ses kanalları hazırlansın, sözler kelime kelime senkronize edilsin.">
     <meta name="keywords" content="karaoke yapma, şarkıdan vokal silme, ücretsiz karaoke programı, yapay zeka vokal ayırma, enstrümantal yapma">
     <meta name="robots" content="index, follow">
     
     <meta property="og:title" content="AI Karaoke Stüdyosu - Yapay Zeka ile Ücretsiz Karaoke Yap">
-    <meta property="og:description" content="Katalogdan şarkı ara veya dosya yükle; yapay zeka vokali silip sözleri milisaniyelik senkronize etsin.">
+    <meta property="og:description" content="Ses dosyanızı yükleyin; altyapı hazırlansın ve sözler sahnede senkronize edilsin.">
     <meta property="og:type" content="website">
 
     <script type="application/ld+json">
@@ -26,7 +26,7 @@
         "price": "0",
         "priceCurrency": "TRY"
       },
-      "description": "Meta Demucs, Faster-Whisper ve Gemini yapay zeka modelleriyle her şarkıyı ücretsiz karaokeye çeviren web stüdyosu."
+      "description": "Hızlı ses hazırlama, yapay zeka destekli söz eşleştirme ve canlı sahne özellikleriyle her şarkıyı karaokeye çeviren web stüdyosu."
     }
     </script>
 
@@ -248,15 +248,15 @@
     <div id="settingsPanel" class="hidden max-w-6xl mx-auto px-4 pt-4">
         <div class="glass-strong rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label class="block text-xs font-semibold text-sky-300 uppercase tracking-wider mb-1.5">Gemini API Anahtarı (Otomatik Söz Düzeltici)</label>
-                <input type="password" id="geminiKey" placeholder="AIzaSy... (Şarkı sözlerindeki hataları otomatik düzeltir)" class="w-full bg-slate-900/80 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
+                <label class="block text-xs font-semibold text-sky-300 uppercase tracking-wider mb-1.5">Gemini API Anahtarı (Söz & Yazım Düzeltici)</label>
+                <input type="password" id="geminiKey" placeholder="AIzaSy... (İsteğe bağlı - şarkı sözü desteği ve düzeltme)" class="w-full bg-slate-900/80 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-sky-300 uppercase tracking-wider mb-1.5">Söz Algılama Hassasiyeti (Whisper Modeli)</label>
+                <label class="block text-xs font-semibold text-sky-300 uppercase tracking-wider mb-1.5">Çalışma Modu</label>
                 <select id="whisperSize" class="w-full bg-slate-900/80 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
-                    <option value="base">Base (Hızlı - Önerilen)</option>
-                    <option value="small">Small (Daha Yüksek Türkçe Doğruluğu)</option>
-                    <option value="medium">Medium (Stüdyo Hassasiyeti - Daha Yavaş)</option>
+                    <option value="base">Hızlı Bulut Modu (Önerilen - Çökmesiz)</option>
+                    <option value="small">Dengeli Mod</option>
+                    <option value="medium">Detaylı Söz Modu</option>
                 </select>
             </div>
         </div>
@@ -268,39 +268,27 @@
                 Her Şarkıyı Saniyeler İçinde <span class="bg-gradient-to-r from-sky-400 via-indigo-400 to-amber-300 bg-clip-text text-transparent">Karaokeye Çevir</span>
             </h1>
             <p class="text-slate-400 text-sm sm:text-base">
-                Açık katalogdan şarkı arayın veya ses dosyanızı yükleyin. Yapay zeka vokali stüdyo kalitesinde silsin, sözleri kelime kelime senkronize etsin.
+                Ses dosyanızı yükleyin; altyapı kanalları hızlıca hazırlansın ve sözler sahnede kelime kelime senkronize edilsin.
             </p>
         </header>
 
         <section class="glass rounded-3xl p-5 sm:p-7 mb-8 shadow-2xl">
-            <div class="flex gap-2 mb-6 border-b border-white/10 pb-4">
-                <button id="tabYtBtn" onclick="switchTab('yt')" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-slate-950 transition">
-                    🔍 Katalogda Ara
-                </button>
-                <button id="tabFileBtn" onclick="switchTab('file')" class="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-300 hover:bg-white/10 transition">
+            <div class="flex items-center justify-between gap-2 mb-6 border-b border-white/10 pb-4">
+                <span class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-slate-950">
                     📁 Dosya Yükle (MP3 / WAV)
-                </button>
+                </span>
+                <span class="text-xs text-slate-400">Çoklu kullanıcı için hızlı ve kararlı çalışma modu</span>
             </div>
 
-            <div id="ytTab">
-                <div class="flex flex-col sm:flex-row gap-3">
-                    <input type="text" id="searchInput" onkeydown="if(event.key==='Enter') searchSongs()" placeholder="Şarkı veya sanatçı adı yazın (Örn: acoustic, jazz, piano, rock)..." class="flex-1 bg-slate-900/90 border border-white/15 rounded-2xl px-5 py-3.5 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 transition">
-                    <button onclick="searchSongs()" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold px-8 py-3.5 rounded-2xl shadow-lg shadow-sky-500/25 transition cursor-pointer">
-                        Şarkı Ara
-                    </button>
-                </div>
-                <div id="searchResults" class="mt-6 grid grid-cols-1 gap-3"></div>
-            </div>
-
-            <div id="fileTab" class="hidden">
+            <div id="fileTab">
                 <div class="border-2 border-dashed border-white/20 rounded-2xl p-8 text-center hover:border-sky-400/60 transition">
                     <input type="file" id="audioFileInput" accept=".mp3,.wav,.m4a,.ogg" class="hidden" onchange="updateFileName()">
                     <label for="audioFileInput" class="cursor-pointer flex flex-col items-center">
                         <span class="text-4xl mb-2">🎵</span>
-                        <span id="fileNameLabel" class="font-semibold text-sky-300">Bilgisayarınızdan bir şarkı seçin (MP3, WAV, M4A)</span>
-                        <span class="text-xs text-slate-400 mt-1">Maksimum ses kalitesiyle ayrıştırma yapılır</span>
+                        <span id="fileNameLabel" class="font-semibold text-sky-300">Bilgisayarınızdan bir şarkı seçin (MP3, WAV, M4A, OGG)</span>
+                        <span class="text-xs text-slate-400 mt-1">Hızlı ses hazırlama ve otomatik söz eşleştirme</span>
                     </label>
-                    <button onclick="processUploadedFile()" class="mt-5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold px-8 py-3 rounded-xl shadow-lg transition">
+                    <button onclick="processUploadedFile()" class="mt-5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold px-8 py-3 rounded-xl shadow-lg transition cursor-pointer">
                         🎤 Karaokeye Çevir
                     </button>
                 </div>
@@ -309,7 +297,7 @@
             <div id="loaderBox" class="hidden mt-6 glass-strong rounded-2xl p-6 text-center">
                 <div class="inline-block w-10 h-10 border-4 border-sky-400 border-t-transparent rounded-full animate-spin mb-3"></div>
                 <h3 id="loaderTitle" class="font-bold text-lg text-white">İşlem Başlatılıyor...</h3>
-                <p id="loaderDesc" class="text-sm text-sky-300 mt-1">Lütfen bekleyin, yapay zeka adımları canlı olarak takip ediliyor.</p>
+                <p id="loaderDesc" class="text-sm text-sky-300 mt-1">Lütfen bekleyin, adımlar canlı olarak takip ediliyor.</p>
                 <div id="monetizationBanner" class="mt-4 pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-center gap-2 text-xs text-slate-300">
                     <span>⚡ Sunucuları ücretsiz tutmamıza destek olmak veya özel stüdyo altyapı paketi almak ister misiniz?</span>
                     <button onclick="scrollToFeedback()" class="text-amber-300 hover:text-amber-200 font-bold underline">Özel İstek & Destek →</button>
@@ -473,16 +461,16 @@
             <h2 class="text-xl font-bold text-white mb-4">AI Karaoke Stüdyosu Nasıl Çalışır?</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-slate-300">
                 <div class="bg-white/5 p-4 rounded-2xl">
-                    <h3 class="font-bold text-sky-300 mb-1">1. Stüdyo Kalitesinde Vokal Silme</h3>
-                    <p class="text-slate-400">Meta AI tarafından geliştirilen Demucs derin öğrenme modeli, şarkıdaki insan sesini enstrümanlardan kayıpsız şekilde ayırır.</p>
+                    <h3 class="font-bold text-sky-300 mb-1">1. Hızlı ve Çökmesiz Ses Hazırlama</h3>
+                    <p class="text-slate-400">Yüklenen ses dosyaları sunucuyu yormadan işlenir ve hazır önbellekte saklanarak anında açılır.</p>
                 </div>
                 <div class="bg-white/5 p-4 rounded-2xl">
                     <h3 class="font-bold text-amber-300 mb-1">2. Milisaniyelik Söz Senkronizasyonu</h3>
-                    <p class="text-slate-400">Orijinal şarkı sözü veritabanı, Faster-Whisper ve Gemini yapay zekası her kelimenin söylendiği anı ekranda canlı vurgular.</p>
+                    <p class="text-slate-400">Şarkı sözü veritabanı ve Gemini yapay zekası satır ve kelime zamanlamalarını sahnede canlı vurgular.</p>
                 </div>
                 <div class="bg-white/5 p-4 rounded-2xl">
                     <h3 class="font-bold text-indigo-300 mb-1">3. Rehber Vokal ve Kayıt</h3>
-                    <p class="text-slate-400">Şarkıyı söylerken zorlandığınız yerlerde orijinal sanatçının sesini kısık ayarda açabilir ve kendi performansınızı kaydedebilirsiniz.</p>
+                    <p class="text-slate-400">Şarkıyı söylerken ses seviyelerini ayarlayabilir, Sahne Modu'na geçebilir ve kendi performansınızı kaydedebilirsiniz.</p>
                 </div>
             </div>
         </section>
@@ -888,68 +876,9 @@
             document.getElementById('settingsPanel').classList.toggle('hidden');
         }
 
-        function switchTab(tab) {
-            const ytTab = document.getElementById('ytTab');
-            const fileTab = document.getElementById('fileTab');
-            const ytBtn = document.getElementById('tabYtBtn');
-            const fileBtn = document.getElementById('tabFileBtn');
-            if (tab === 'yt') {
-                ytTab.classList.remove('hidden');
-                fileTab.classList.add('hidden');
-                ytBtn.className = "px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-slate-950 transition";
-                fileBtn.className = "px-5 py-2.5 rounded-xl text-sm font-bold text-slate-300 hover:bg-white/10 transition";
-            } else {
-                fileTab.classList.remove('hidden');
-                ytTab.classList.add('hidden');
-                fileBtn.className = "px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-slate-950 transition";
-                ytBtn.className = "px-5 py-2.5 rounded-xl text-sm font-bold text-slate-300 hover:bg-white/10 transition";
-            }
-        }
-
         function updateFileName() {
             const file = document.getElementById('audioFileInput').files[0];
             if (file) document.getElementById('fileNameLabel').innerText = "Seçilen Dosya: " + file.name;
-        }
-
-        async function searchSongs() {
-            const q = document.getElementById('searchInput').value.trim();
-            if (!q) return;
-            const resultsDiv = document.getElementById('searchResults');
-            resultsDiv.innerHTML = '<div class="text-center text-sky-300 py-4 animate-pulse">Açık müzik kataloğu aranıyor...</div>';
-
-            try {
-                const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-                const data = await parseApiResponse(res);
-
-                resultsDiv.innerHTML = '';
-                if (!data.results || data.results.length === 0) {
-                    resultsDiv.innerHTML = '<div class="text-slate-400 text-sm text-center py-3">Sonuç bulunamadı. Başka bir anahtar kelime deneyin veya Dosya Yükle sekmesini kullanın.</div>';
-                    return;
-                }
-                data.results.forEach(item => {
-                    const card = document.createElement('div');
-                    card.className = 'bg-slate-900/70 hover:bg-slate-900 border border-white/10 rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-4 transition';
-                    const safeTitle = (item.title || '').replace(/'/g, "\\'");
-                    const thumbBlock = item.thumbnail
-                        ? `<img src="${item.thumbnail}" alt="${item.title}" class="w-20 h-16 object-cover rounded-xl shadow shrink-0">`
-                        : `<div class="w-20 h-16 rounded-xl bg-sky-500/20 flex items-center justify-center text-2xl shrink-0">🎵</div>`;
-                    card.innerHTML = `
-                        <div class="flex items-center gap-4 w-full sm:w-auto">
-                            ${thumbBlock}
-                            <div class="min-w-0">
-                                <h3 class="font-bold text-white text-sm sm:text-base truncate max-w-md">${item.title}</h3>
-                                <p class="text-xs text-slate-400">${item.channel}</p>
-                            </div>
-                        </div>
-                        <button onclick="processYoutube('${item.url}', '${safeTitle}')" class="w-full sm:w-auto bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 border border-sky-500/40 font-bold px-5 py-2.5 rounded-xl text-sm transition cursor-pointer shrink-0">
-                            🎤 Karaoke Yap
-                        </button>
-                    `;
-                    resultsDiv.appendChild(card);
-                });
-            } catch (err) {
-                resultsDiv.innerHTML = `<div class="text-rose-400 text-sm text-center py-3">Hata: ${err.message}</div>`;
-            }
         }
 
         function pollJobStatus(jobId) {
@@ -980,32 +909,7 @@
                     loader.classList.add('hidden');
                     alert("Bağlantı hatası: " + err.message);
                 }
-            }, 2500);
-        }
-
-        async function processYoutube(url, title = '') {
-            if (isProcessing) return;
-            isProcessing = true;
-            const loader = document.getElementById('loaderBox');
-            loader.classList.remove('hidden');
-            document.getElementById('loaderTitle').innerText = 'İşlem sıraya alınıyor...';
-            document.getElementById('karaokeStage').classList.add('hidden');
-
-            const formData = new FormData();
-            formData.append('url', url);
-            formData.append('title', title);
-            formData.append('gemini_key', document.getElementById('geminiKey').value);
-            formData.append('whisper_size', document.getElementById('whisperSize').value);
-
-            try {
-                const res = await fetch('/api/process-youtube', { method: 'POST', body: formData });
-                const data = await parseApiResponse(res);
-                pollJobStatus(data.job_id);
-            } catch (err) {
-                isProcessing = false;
-                loader.classList.add('hidden');
-                alert("Hata oluştu: " + err.message);
-            }
+            }, 1500);
         }
 
         async function processUploadedFile() {
@@ -1018,7 +922,7 @@
             isProcessing = true;
             const loader = document.getElementById('loaderBox');
             loader.classList.remove('hidden');
-            document.getElementById('loaderTitle').innerText = 'Dosya sıraya alınıyor...';
+            document.getElementById('loaderTitle').innerText = 'Dosya işleme alınıyor...';
             document.getElementById('karaokeStage').classList.add('hidden');
 
             const formData = new FormData();

@@ -7,15 +7,18 @@ import syncedlyrics
 
 def clean_song_title(raw_title: str) -> str:
     """
-    Sarki basligindaki (Official Video, Lyrics, 4K vb.) parantezleri
-    temizleyerek orijinal sarki sozu veritabaninda eslesme saglar.
+    Sarki basligindaki indirme sitesi oneklerini, tire/alt cizgileri ve
+    (Official Video, Lyrics, 4K vb.) ifadelerini temizleyip duzgun arama terimi uretir.
     """
-    cleaned = re.sub(r"\(.*?\)|\[.*?\]|【.*?】", "", raw_title)
+    cleaned = re.sub(r"\.[a-z0-9]{2,5}$", "", raw_title.strip(), flags=re.I)
+    cleaned = re.sub(r"(?i)^mp3indirdur[-_\s]*", "", cleaned)
+    cleaned = re.sub(r"\(.*?\)|\[.*?\]|【.*?】", "", cleaned)
     cleaned = re.sub(
         r"(?i)\b(official|video|audio|lyrics|lyric|mv|hd|4k|hq|remastered|clip|klip|şarkı sözleri)\b",
         "",
         cleaned,
     )
+    cleaned = re.sub(r"[-_]+", " ", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip(" -_|")
     return cleaned if cleaned else raw_title
 
@@ -67,9 +70,42 @@ def parse_lrc_to_lines(lrc_text: str) -> list[dict]:
     return lines
 
 
+def _plain_lyrics_to_lines(plain_text: str) -> list[dict]:
+    """
+    Zaman damgasi olmayan duz sarki sozlerini satir satir zaman çizelgesine cevirir.
+    """
+    lines: list[dict] = []
+    cursor = 0.0
+    for raw_line in plain_text.splitlines():
+        text = raw_line.strip()
+        if not text or text.startswith("[") and text.endswith("]"):
+            continue
+        duration = max(2.5, min(6.0, round(len(text.split()) * 0.45, 2)))
+        start = round(cursor, 2)
+        end = round(start + duration, 2)
+        words_list = text.split()
+        step = duration / max(1, len(words_list))
+        words = [
+            {
+                "word": w,
+                "start": round(start + idx * step, 2),
+                "end": round(start + (idx + 1) * step, 2),
+            }
+            for idx, w in enumerate(words_list)
+        ]
+        lines.append({
+            "start": start,
+            "end": end,
+            "text": text,
+            "words": words,
+        })
+        cursor = end + 0.4
+    return lines
+
+
 def fetch_official_synced_lyrics(title: str, vocals_path: str = "") -> list[dict] | None:
     """
-    LRCLIB ve Musixmatch veritabanlarindan resmi zaman damgali sarki sozlerini ceker.
+    Once zaman damgali resmi sarki sozlerini arar; bulunamazsa duz sozlere duser.
     """
     clean_query = clean_song_title(title)
     try:
@@ -80,6 +116,16 @@ def fetch_official_synced_lyrics(title: str, vocals_path: str = "") -> list[dict
                 return parsed
     except Exception:
         pass
+
+    try:
+        plain_data = syncedlyrics.search(clean_query, synced_only=False)
+        if plain_data:
+            parsed_plain = _plain_lyrics_to_lines(plain_data)
+            if len(parsed_plain) >= 3:
+                return parsed_plain
+    except Exception:
+        pass
+
     return None
 
 

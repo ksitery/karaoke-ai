@@ -58,19 +58,8 @@ def is_youtube_url(url: str) -> bool:
     return bool(re.search(r"(?:youtube\.com|youtu\.be|music\.youtube\.com)", url.strip(), re.I))
 
 
-def search_open_tracks(query: str, limit: int = 6) -> list[dict]:
-    """
-    Bulut IP engeline takilmadan tarayicida sarki aramak icin
-    Jamendo acik muzik katalogunu sorgular.
-    """
-    params = urllib.parse.urlencode({
-        "client_id": JAMENDO_CLIENT_ID,
-        "format": "json",
-        "limit": limit,
-        "search": query,
-        "audioformat": "mp32",
-        "include": "musicinfo",
-    })
+def _query_jamendo(params_dict: dict) -> list[dict]:
+    params = urllib.parse.urlencode(params_dict)
     api_url = f"https://api.jamendo.com/v3.0/tracks/?{params}"
     req = urllib.request.Request(api_url, headers={"User-Agent": "AI-Karaoke-Studio/1.0"})
 
@@ -94,8 +83,51 @@ def search_open_tracks(query: str, limit: int = 6) -> list[dict]:
             "url": audio_url,
             "thumbnail": thumb,
         })
-
     return results
+
+
+def search_open_tracks(query: str, limit: int = 6) -> list[dict]:
+    """
+    Bulut IP engeline takilmadan tarayicida sarki aramak icin
+    Jamendo acik muzik katalogunu sorgular.
+    """
+    q = query.strip()
+    slug_tag = re.sub(r"[^a-zA-Z0-9]+", "", q.lower())
+
+    queries_to_try = [
+        {
+            "client_id": JAMENDO_CLIENT_ID,
+            "format": "json",
+            "limit": limit,
+            "search": q,
+            "include": "musicinfo",
+        },
+        {
+            "client_id": JAMENDO_CLIENT_ID,
+            "format": "json",
+            "limit": limit,
+            "namesearch": q,
+            "include": "musicinfo",
+        },
+    ]
+    if slug_tag:
+        queries_to_try.append({
+            "client_id": JAMENDO_CLIENT_ID,
+            "format": "json",
+            "limit": limit,
+            "tags": slug_tag,
+            "include": "musicinfo",
+        })
+
+    for params_dict in queries_to_try:
+        try:
+            found = _query_jamendo(params_dict)
+            if found:
+                return found[:limit]
+        except Exception:
+            continue
+
+    return []
 
 
 def download_direct_audio(url: str, output_dir: str = "downloads") -> tuple[str, str]:
